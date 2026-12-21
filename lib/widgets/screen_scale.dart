@@ -12,8 +12,8 @@ class ScreenScale extends StatelessWidget {
   final Widget child;
 
   /// 이 크기까지는 원래 크기(1배), 넘으면 비례해서 확대
-  static const _baseWidth = 1100.0;
-  static const _baseHeight = 590.0;
+  static const _baseWidth = 1138.0;
+  static const _baseHeight = 610.0;
   static const _maxScale = 2.5;
 
   static double scaleFor(Size size) => math
