@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:match_up/core/i18n.dart';
 import 'package:match_up/core/labels.dart';
+import 'package:match_up/models/team.dart';
 import 'package:match_up/models/player_detail.dart';
 
 void main() {
@@ -36,7 +38,7 @@ void main() {
       ],
     });
 
-    expect(p.team?.shortName, 'Arsenal');
+    expect(p.team?.shortName, '아스널'); // 기본 한국어 모드는 한글 구단 이름
     expect(p.stats?.goals, 8);
     expect(p.stats?.minutesPlayed, isNull); // 무료 플랜에서는 없을 수 있음
     expect(p.profile?.height, '178 cm');
@@ -55,5 +57,13 @@ void main() {
     expect(p.profile, isNull);
     expect(p.recentMatches, isEmpty);
     expect(p.age, isNull);
+  });
+
+  test('영어 모드에서는 원래 이름, 한국어 모드에서는 한글 이름', () {
+    const json = {'id': 64, 'name': 'Liverpool FC', 'shortName': 'Liverpool'};
+    I18n.lang.value = AppLang.en;
+    expect(Team.fromJson(json).shortName, 'Liverpool');
+    I18n.lang.value = AppLang.ko;
+    expect(Team.fromJson(json).shortName, '리버풀');
   });
 }

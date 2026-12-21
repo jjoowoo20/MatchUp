@@ -166,6 +166,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               return PlayerCard(
                                 width: 140,
                                 name: s.player.name,
+                                displayName: s.player.displayName,
                                 position: positionLabel(s.player.position),
                                 team: s.team,
                                 dateOfBirth: s.player.dateOfBirth,

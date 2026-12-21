@@ -154,6 +154,7 @@ class _PodiumCard extends StatelessWidget {
           child: PlayerCard(
             width: width,
             name: stat.player.name,
+            displayName: stat.player.displayName,
             position: positionLabel(stat.player.position),
             team: stat.team,
             dateOfBirth: stat.player.dateOfBirth,
@@ -213,7 +214,7 @@ class _RankTile extends StatelessWidget {
         ),
       ),
       title: Text(
-        stat.player.name,
+        stat.player.displayName,
         style: const TextStyle(fontWeight: FontWeight.w800),
       ),
       subtitle: Row(

@@ -1,4 +1,5 @@
 import 'team.dart';
+import '../core/names_ko.dart';
 
 class Player {
   const Player({
@@ -18,6 +19,9 @@ class Player {
   final String? dateOfBirth;
   final int? shirtNumber;
   final String? photo; // 얼굴 사진 URL (데이터 제공자가 주는 경우)
+
+  /// 화면에 보일 이름 (한국어 모드면 한글). 사진 찾기에는 원래 [name] 사용
+  String get displayName => displayPlayerName(name);
 
   factory Player.fromJson(Map<String, dynamic> json) => Player(
     id: json['id'] as int,

@@ -13,6 +13,7 @@ import '../auth/login_screen.dart';
 import '../player/player_detail_screen.dart';
 import '../team/team_detail_screen.dart';
 import '../../core/i18n.dart';
+import '../../core/names_ko.dart';
 
 /// 즐겨찾기: 로그인 전에는 안내, 로그인 후에는 좋아하는 구단/선수 목록
 class FavoritesScreen extends StatelessWidget {
@@ -207,7 +208,7 @@ class _FavoritesListState extends State<_FavoritesList> {
                           photoUrl: f.imageUrl,
                         ),
                         title: Text(
-                          f.name,
+                          displayPlayerName(f.name),
                           style: const TextStyle(fontWeight: FontWeight.w800),
                         ),
                         onTap: () =>
@@ -262,7 +263,7 @@ class _TeamFavoriteCard extends StatelessWidget {
                       TeamCrest(team, size: 48),
                       const SizedBox(height: 10),
                       Text(
-                        f.name,
+                        displayTeamName(f.name),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(

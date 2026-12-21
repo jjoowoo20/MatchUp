@@ -53,7 +53,10 @@ class _PlayerDetailScreenState extends State<PlayerDetailScreen> {
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            tr('${p.name}을(를) 즐겨찾기에 추가했어요', 'Added ${p.name} to favorites'),
+            tr(
+              '${p.displayName}을(를) 즐겨찾기에 추가했어요',
+              'Added ${p.name} to favorites',
+            ),
           ),
         ),
       );
@@ -172,6 +175,7 @@ class _Header extends StatelessWidget {
               PlayerCard(
                 width: 150,
                 name: p.name,
+                displayName: p.displayName,
                 position: pos,
                 team: p.team,
                 dateOfBirth: dob,
@@ -197,7 +201,7 @@ class _Header extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      p.name.toUpperCase(),
+                      p.displayName.toUpperCase(),
                       style: AppText.hud(24).copyWith(height: 1.15),
                     ),
                     if (p.team != null) ...[

@@ -1,5 +1,6 @@
 import 'match.dart';
 import 'team.dart';
+import '../core/names_ko.dart';
 
 class PlayerDetail {
   const PlayerDetail({
@@ -25,6 +26,9 @@ class PlayerDetail {
   final PlayerSeasonStats? stats; // 기록을 못 구하면 null
   final PlayerProfile? profile; // TheSportsDB 보강 정보, 없으면 null
   final List<Match> recentMatches;
+
+  /// 화면에 보일 이름 (한국어 모드면 한글)
+  String get displayName => displayPlayerName(name);
 
   int? get age {
     final dob = dateOfBirth;

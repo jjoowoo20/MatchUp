@@ -45,6 +45,7 @@ class PlayerCard extends StatelessWidget {
   const PlayerCard({
     super.key,
     required this.name,
+    this.displayName,
     required this.position,
     this.team,
     this.dateOfBirth,
@@ -59,6 +60,9 @@ class PlayerCard extends StatelessWidget {
   });
 
   final String name;
+
+  /// 화면에 보일 이름 (없으면 [name]). 사진은 [name] 으로 찾는다
+  final String? displayName;
 
   /// GK / DF / MF / FW
   final String position;
@@ -198,7 +202,7 @@ class PlayerCard extends StatelessWidget {
                     child: Column(
                       children: [
                         Text(
-                          _shortName(name).toUpperCase(),
+                          _shortName(displayName ?? name).toUpperCase(),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -260,6 +264,8 @@ class PlayerCard extends StatelessWidget {
 
   /// "Bukayo Saka" → "B. Saka" (카드 폭이 좁으니까)
   static String _shortName(String full) {
+    // 한글 이름은 그대로
+    if (RegExp(r'[가-힣]').hasMatch(full)) return full;
     final parts = full.trim().split(RegExp(r'\s+'));
     if (parts.length < 2 || full.length <= 14) return full;
     return '${parts.first.characters.first}. ${parts.sublist(1).join(' ')}';

@@ -250,6 +250,7 @@ class _TeamBody extends StatelessWidget {
                       PlayerCard(
                         width: w,
                         name: p.name,
+                        displayName: p.displayName,
                         position: k,
                         team: team,
                         dateOfBirth: p.dateOfBirth,
