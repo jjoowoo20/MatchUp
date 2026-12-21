@@ -1,5 +1,5 @@
-name: flutter_application_1
-description: "A new Flutter project."
+name: match_up
+description: "MatchUp - 프리미어리그 중심 축구 정보 앱"
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -34,6 +34,9 @@ dependencies:
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
+  http: ^1.7.0
+  intl: ^0.20.3
+  flutter_secure_storage: ^11.2.0
 
 dev_dependencies:
   flutter_test:

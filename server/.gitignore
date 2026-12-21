@@ -1,0 +1,7 @@
+# 비밀 값 - 커밋 금지 (.env.example 만 커밋)
+.env
+.env.*
+!.env.example
+
+node_modules/
+npm-debug.log*

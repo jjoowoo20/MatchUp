@@ -1,0 +1,37 @@
+import 'dotenv/config';
+
+export const config = {
+  port: Number(process.env.PORT ?? 3000),
+  provider: process.env.FOOTBALL_PROVIDER ?? 'mock',
+  apiKey: process.env.FOOTBALL_API_KEY ?? '',
+  cacheTtlSeconds: Number(process.env.CACHE_TTL_SECONDS ?? 60),
+  // 선수 사진/키/몸무게/소개 보강용 (football-data.org 에는 없는 정보)
+  playerProfileSource: process.env.PLAYER_PROFILE_SOURCE ?? 'thesportsdb', // thesportsdb | none
+  theSportsDbKey: process.env.THESPORTSDB_API_KEY || '123', // 123 = 공개 무료 키
+  // 로그인 토큰(JWT) 서명 키. 노출되면 누구나 토큰을 위조할 수 있으니 절대 커밋 금지.
+  jwtSecret: process.env.JWT_SECRET ?? '',
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '7d',
+  db: {
+    host: process.env.DB_HOST ?? 'localhost',
+    port: Number(process.env.DB_PORT ?? 3306),
+    user: process.env.DB_USER ?? 'root',
+    password: process.env.DB_PASSWORD ?? '',
+    database: process.env.DB_NAME ?? 'matchup',
+    // MySQL 8 기본 인증(caching_sha2_password)을 TLS 없이 쓰려면 필요. 로컬 개발에서만 true.
+    allowPublicKeyRetrieval: process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL === 'true',
+  },
+};
+
+if (config.jwtSecret.length < 32) {
+  throw new Error(
+    'JWT_SECRET 이 없거나 너무 짧습니다(32자 이상). server/.env 에 설정하세요.\n' +
+    "생성: node -e \"console.log(require('crypto').randomBytes(48).toString('hex'))\"",
+  );
+}
+
+// 지원 리그 목록. 리그를 늘릴 때는 여기에 추가만 하면 됨.
+export const LEAGUES = [
+  { code: 'PL', name: 'Premier League', country: 'England' },
+  // { code: 'PD', name: 'La Liga', country: 'Spain' },
+  // { code: 'CL', name: 'UEFA Champions League', country: 'Europe' },
+];

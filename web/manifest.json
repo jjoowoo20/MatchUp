@@ -1,11 +1,11 @@
 {
-    "name": "flutter_application_1",
-    "short_name": "flutter_application_1",
+    "name": "MatchUp",
+    "short_name": "MatchUp",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "프리미어리그 축구 정보 앱",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
