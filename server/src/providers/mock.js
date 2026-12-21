@@ -1,4 +1,4 @@
-// API 키 없이 개발하기 위한 샘플 데이터. 숫자/선수는 전부 가짜.
+// API 키 없이 개발하기 위한 샘플 데이터. 구단/선수 이름은 실제, 경기 결과와 기록 숫자는 가짜.
 const TEAMS = [
   { id: 1, name: 'Arsenal FC', shortName: 'Arsenal', tla: 'ARS', fd: 57 },
   { id: 2, name: 'Liverpool FC', shortName: 'Liverpool', tla: 'LIV', fd: 64 },
@@ -11,16 +11,72 @@ const TEAMS = [
 
 const POSITIONS = ['Goalkeeper', 'Defence', 'Defence', 'Midfield', 'Midfield', 'Offence', 'Offence'];
 
+// 실제 선수 이름/생년월일/국적 (사진 매칭용). 경기 기록과 점수는 여전히 가짜.
+// 순서는 POSITIONS 와 같음: GK, DF, DF, MF, MF, FW, FW
+const REAL_PLAYERS = {
+  1: [
+    ['David Raya', '1995-09-15', 'Spain'],
+    ['William Saliba', '2001-03-24', 'France'],
+    ['Jurriën Timber', '2001-06-17', 'Netherlands'],
+    ['Martin Ødegaard', '1998-12-17', 'Norway'],
+    ['Declan Rice', '1999-01-14', 'England'],
+    ['Bukayo Saka', '2001-09-05', 'England'],
+    ['Kai Havertz', '1999-06-11', 'Germany'],
+  ],
+  2: [
+    ['Alisson Becker', '1992-10-02', 'Brazil'],
+    ['Virgil van Dijk', '1991-07-08', 'Netherlands'],
+    ['Andrew Robertson', '1994-03-11', 'Scotland'],
+    ['Alexis Mac Allister', '1998-12-24', 'Argentina'],
+    ['Dominik Szoboszlai', '2000-10-25', 'Hungary'],
+    ['Mohamed Salah', '1992-06-15', 'Egypt'],
+    ['Cody Gakpo', '1999-05-07', 'Netherlands'],
+  ],
+  3: [
+    ['Ederson', '1993-08-17', 'Brazil'],
+    ['John Stones', '1994-05-28', 'England'],
+    ['Nathan Aké', '1995-02-18', 'Netherlands'],
+    ['Rodri', '1996-06-22', 'Spain'],
+    ['Phil Foden', '2000-05-28', 'England'],
+    ['Erling Haaland', '2000-07-21', 'Norway'],
+    ['Omar Marmoush', '1999-02-07', 'Egypt'],
+  ],
+  4: [
+    ['Robert Sánchez', '1997-11-18', 'Spain'],
+    ['Levi Colwill', '2003-02-26', 'England'],
+    ['Reece James', '1999-12-08', 'England'],
+    ['Marc Cucurella', '1998-07-22', 'Spain'],
+    ['Cole Palmer', '2002-05-06', 'England'],
+    ['Nicolas Jackson', '2001-06-20', 'Senegal'],
+    ['Pedro Neto', '2000-03-09', 'Portugal'],
+  ],
+  5: [
+    ['Guglielmo Vicario', '1996-10-07', 'Italy'],
+    ['Cristian Romero', '1998-04-27', 'Argentina'],
+    ['Micky van de Ven', '2001-04-19', 'Netherlands'],
+    ['James Maddison', '1996-11-23', 'England'],
+    ['Pape Matar Sarr', '2002-09-14', 'Senegal'],
+    ['Dominic Solanke', '1997-09-14', 'England'],
+    ['Richarlison', '1997-05-10', 'Brazil'],
+  ],
+  6: [
+    ['André Onana', '1996-04-02', 'Cameroon'],
+    ['Lisandro Martínez', '1998-01-18', 'Argentina'],
+    ['Harry Maguire', '1993-03-05', 'England'],
+    ['Bruno Fernandes', '1994-09-08', 'Portugal'],
+    ['Kobbie Mainoo', '2005-04-19', 'England'],
+    ['Amad Diallo', '2002-07-11', 'Ivory Coast'],
+    ['Bryan Mbeumo', '1999-08-07', 'Cameroon'],
+  ],
+};
+
 const SQUADS = Object.fromEntries(
   TEAMS.map((t) => [
     t.id,
-    POSITIONS.map((position, i) => ({
-      id: t.id * 100 + i,
-      name: `${t.tla} Player ${i + 1}`,
-      position,
-      nationality: 'England',
-      dateOfBirth: `199${i}-0${(i % 9) + 1}-15`,
-    })),
+    POSITIONS.map((position, i) => {
+      const [name, dateOfBirth, nationality] = REAL_PLAYERS[t.id][i];
+      return { id: t.id * 100 + i, name, position, nationality, dateOfBirth };
+    }),
   ]),
 );
 

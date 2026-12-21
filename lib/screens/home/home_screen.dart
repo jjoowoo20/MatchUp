@@ -304,8 +304,19 @@ class _FeaturedMatch extends StatelessWidget {
         children: [
           Row(
             children: [
+              if (isLive) ...[
+                Container(
+                  width: 7,
+                  height: 7,
+                  decoration: const BoxDecoration(
+                    color: AppColors.live,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 6),
+              ],
               Text(
-                isLive ? '● LIVE' : 'NEXT MATCH',
+                isLive ? 'LIVE' : 'NEXT MATCH',
                 style: AppText.caps.copyWith(
                   color: isLive ? AppColors.live : AppColors.accent,
                 ),
