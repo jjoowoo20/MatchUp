@@ -6,6 +6,7 @@ import { favoritesRouter } from './routes/favorites.js';
 import { authRouter } from './routes/auth.js';
 import { mediaRouter } from './routes/media.js';
 import { pool } from './db.js';
+import { provider } from './providers/index.js';
 
 const app = express();
 app.use(cors());
@@ -33,9 +34,11 @@ app.listen(config.port, async () => {
   console.log(`MatchUp server: http://localhost:${config.port}`);
   console.log(
     config.provider === 'mock'
-      ? '- 축구 데이터: 샘플(mock) - FOOTBALL_API_KEY 를 넣으면 실제 데이터로 바뀜'
+      ? '- 축구 데이터: 샘플(mock)'
       : `- 축구 데이터: ${config.provider} (실제 데이터)`,
   );
+  // 이번 시즌 경기를 미리 받아 둔다 (기다리지 않음)
+  provider.warmUp?.().catch((e) => console.warn('- 미리 받기 실패:', e.message));
   try {
     await pool.query('SELECT 1 FROM users LIMIT 1');
     console.log('- DB: 연결 OK (로그인/즐겨찾기 사용 가능)');

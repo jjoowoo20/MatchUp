@@ -6,18 +6,24 @@ import 'screens/fixtures/fixtures_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/players/player_ranking_screen.dart';
 import 'screens/standings/standings_screen.dart';
+import 'core/i18n.dart';
 
 class MatchUpApp extends StatelessWidget {
   const MatchUpApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'MatchUp',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.dark,
-      themeMode: ThemeMode.dark,
-      home: const MainShell(),
+    // 언어가 바뀌면 앱 전체를 새 언어로 다시 그린다 (열려 있던 상세 화면은 닫힘)
+    return ValueListenableBuilder<AppLang>(
+      valueListenable: I18n.lang,
+      builder: (context, lang, _) => MaterialApp(
+        key: ValueKey(lang),
+        title: 'MatchUp',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.dark,
+        themeMode: ThemeMode.dark,
+        home: const MainShell(),
+      ),
     );
   }
 }
@@ -61,31 +67,31 @@ class MainShell extends StatelessWidget {
           child: NavigationBar(
             selectedIndex: index,
             onDestinationSelected: (i) => mainTab.value = i,
-            destinations: const [
+            destinations: [
               NavigationDestination(
                 icon: Icon(Icons.home_outlined),
                 selectedIcon: Icon(Icons.home_rounded),
-                label: '홈',
+                label: tr('홈', 'Home'),
               ),
               NavigationDestination(
                 icon: Icon(Icons.calendar_month_outlined),
                 selectedIcon: Icon(Icons.calendar_month),
-                label: '일정',
+                label: tr('일정', 'Fixtures'),
               ),
               NavigationDestination(
                 icon: Icon(Icons.leaderboard_outlined),
                 selectedIcon: Icon(Icons.leaderboard),
-                label: '순위',
+                label: tr('순위', 'Table'),
               ),
               NavigationDestination(
                 icon: Icon(Icons.emoji_events_outlined),
                 selectedIcon: Icon(Icons.emoji_events),
-                label: '선수',
+                label: tr('선수', 'Players'),
               ),
               NavigationDestination(
                 icon: Icon(Icons.star_outline_rounded),
                 selectedIcon: Icon(Icons.star_rounded),
-                label: '즐겨찾기',
+                label: tr('즐겨찾기', 'Favorites'),
               ),
             ],
           ),

@@ -7,6 +7,7 @@ import '../../services/football_service.dart';
 import '../../widgets/async_view.dart';
 import '../../widgets/match_tile.dart';
 import '../../widgets/section.dart';
+import '../../core/i18n.dart';
 
 /// 경기 일정: 주 단위로 이동하며 날짜별 경기 일정 및 스코어
 class FixturesScreen extends StatefulWidget {
@@ -45,12 +46,13 @@ class _FixturesScreenState extends State<FixturesScreen> {
     final isThisWeek = _weekStart == _thisWeek;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('경기 일정'),
+        title: Text(tr('경기 일정', 'Fixtures')),
         actions: [
+          const LangToggle(),
           if (!isThisWeek)
             TextButton(
               onPressed: () => _setWeek(_thisWeek),
-              child: const Text('이번 주'),
+              child: Text(tr('이번 주', 'This week')),
             ),
           const SizedBox(width: 8),
         ],
@@ -71,7 +73,9 @@ class _FixturesScreenState extends State<FixturesScreen> {
                     child: Column(
                       children: [
                         Text(
-                          isThisWeek ? '이번 주' : '${_weekStart.year}년',
+                          isThisWeek
+                              ? tr('이번 주', 'This week')
+                              : tr('${_weekStart.year}년', '${_weekStart.year}'),
                           style: const TextStyle(
                             color: AppColors.muted,
                             fontSize: 12,
@@ -99,8 +103,8 @@ class _FixturesScreenState extends State<FixturesScreen> {
               onRetry: () => setState(_load),
               builder: (context, matches) {
                 if (matches.isEmpty) {
-                  return const EmptyView(
-                    '이번 주에는 경기가 없습니다',
+                  return EmptyView(
+                    tr('이번 주에는 경기가 없습니다', 'No matches this week'),
                     icon: Icons.event_busy,
                   );
                 }
@@ -122,7 +126,10 @@ class _FixturesScreenState extends State<FixturesScreen> {
                     for (final entry in byDate.entries) ...[
                       SectionHeader(
                         entry.key == today
-                            ? '오늘 · ${formatMatchDate(entry.key)}'
+                            ? tr(
+                                '오늘 · ${formatMatchDate(entry.key)}',
+                                'Today · ${formatMatchDate(entry.key)}',
+                              )
                             : formatMatchDate(entry.key),
                         padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
                       ),

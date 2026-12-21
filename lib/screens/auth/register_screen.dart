@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../services/auth_service.dart';
+import '../../core/i18n.dart';
 
 /// 회원가입 화면. 가입하면 바로 로그인되고 true 를 돌려주며 닫힌다.
 /// 입력 규칙은 서버(server/src/routes/auth.js)와 같게 맞춰야 함.
@@ -56,7 +57,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         InputDecoration(labelText: label, helperText: helper);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('회원가입')),
+      appBar: AppBar(title: Text(tr('회원가입', 'Sign up'))),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -72,19 +73,27 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       controller: _email,
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
-                      decoration: deco('이메일'),
+                      decoration: deco(tr('이메일', 'Email')),
                       validator: (v) => _emailRe.hasMatch(v?.trim() ?? '')
                           ? null
-                          : '이메일 형식이 올바르지 않습니다',
+                          : tr('이메일 형식이 올바르지 않습니다', 'Invalid email address'),
                     ),
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: _nickname,
                       textInputAction: TextInputAction.next,
-                      decoration: deco('닉네임', '2~20자'),
+                      decoration: deco(
+                        tr('닉네임', 'Nickname'),
+                        tr('2~20자', '2-20 characters'),
+                      ),
                       validator: (v) {
                         final len = v?.trim().length ?? 0;
-                        return len < 2 || len > 20 ? '닉네임은 2~20자로 입력하세요' : null;
+                        return len < 2 || len > 20
+                            ? tr(
+                                '닉네임은 2~20자로 입력하세요',
+                                'Nickname must be 2-20 characters',
+                              )
+                            : null;
                       },
                     ),
                     const SizedBox(height: 12),
@@ -92,11 +101,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       controller: _password,
                       obscureText: true,
                       textInputAction: TextInputAction.next,
-                      decoration: deco('비밀번호', '8자 이상'),
+                      decoration: deco(
+                        tr('비밀번호', 'Password'),
+                        tr('8자 이상', 'At least 8 characters'),
+                      ),
                       validator: (v) {
                         final len = v?.length ?? 0;
                         return len < 8 || len > 72
-                            ? '비밀번호는 8~72자로 입력하세요'
+                            ? tr(
+                                '비밀번호는 8~72자로 입력하세요',
+                                'Password must be 8-72 characters',
+                              )
                             : null;
                       },
                     ),
@@ -105,9 +120,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       controller: _passwordConfirm,
                       obscureText: true,
                       onFieldSubmitted: (_) => _submit(),
-                      decoration: deco('비밀번호 확인'),
-                      validator: (v) =>
-                          v != _password.text ? '비밀번호가 일치하지 않습니다' : null,
+                      decoration: deco(tr('비밀번호 확인', 'Confirm password')),
+                      validator: (v) => v != _password.text
+                          ? tr('비밀번호가 일치하지 않습니다', 'Passwords do not match')
+                          : null,
                     ),
                     if (_error != null) ...[
                       const SizedBox(height: 12),
@@ -127,7 +143,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               height: 20,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Text('가입하기'),
+                          : Text(tr('가입하기', 'Sign up')),
                     ),
                   ],
                 ),

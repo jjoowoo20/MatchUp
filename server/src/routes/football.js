@@ -75,9 +75,10 @@ footballRouter.get('/players/:id', async (req, res, next) => {
     }
 
     // 사진/키/몸무게/소개 보강 (하루 캐시)
-    const profile = config.playerProfileSource === 'thesportsdb'
+    // provider 가 프로필을 직접 주면(thesportsdb) 그대로 사용
+    const profile = player.profile ?? (config.playerProfileSource === 'thesportsdb'
       ? await cached(`profile:${player.id}`, 60 * 60 * 24, () => findPlayerProfile(player))
-      : null;
+      : null);
 
     res.json({ ...player, stats, profile });
   } catch (e) { next(e); }

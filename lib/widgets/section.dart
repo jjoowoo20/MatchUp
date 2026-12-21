@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/i18n.dart';
 import '../core/theme.dart';
 
 /// 섹션 제목 + (선택) 오른쪽 "전체 보기" 버튼
@@ -166,6 +167,52 @@ class HeaderChip extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// 한국어 / 영어 전환 버튼 (KO | EN)
+class LangToggle extends StatelessWidget {
+  const LangToggle({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget seg(AppLang l, String label) {
+      final on = I18n.lang.value == l;
+      return InkWell(
+        onTap: on ? null : () => I18n.set(l),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+          decoration: ShapeDecoration(
+            color: on ? AppColors.accent : Colors.transparent,
+            shape: gameShape(cut: 5, side: BorderSide.none),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 0.8,
+              color: on ? AppColors.background : AppColors.muted,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Tooltip(
+      message: tr('언어 변경', 'Change language'),
+      child: Container(
+        padding: const EdgeInsets.all(2),
+        decoration: ShapeDecoration(
+          color: AppColors.panel,
+          shape: gameShape(cut: 6),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [seg(AppLang.ko, 'KO'), seg(AppLang.en, 'EN')],
+        ),
       ),
     );
   }

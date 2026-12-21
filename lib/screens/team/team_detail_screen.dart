@@ -15,6 +15,7 @@ import '../../widgets/section.dart';
 import '../../widgets/team_crest.dart';
 import '../auth/require_login.dart';
 import '../player/player_detail_screen.dart';
+import '../../core/i18n.dart';
 
 /// 구단 정보: 기본 정보 + 최근 경기 결과 + 포지션별 선수 명단
 class TeamDetailScreen extends StatefulWidget {
@@ -54,10 +55,18 @@ class _TeamDetailScreenState extends State<TeamDetailScreen> {
     try {
       await _favorites.add(f);
       messenger.showSnackBar(
-        SnackBar(content: Text('${f.name}을(를) 즐겨찾기에 추가했어요')),
+        SnackBar(
+          content: Text(
+            tr('${f.name}을(를) 즐겨찾기에 추가했어요', 'Added ${f.name} to favorites'),
+          ),
+        ),
       );
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('즐겨찾기 실패: $e')));
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(tr('즐겨찾기 실패: $e', 'Failed to add favorite: $e')),
+        ),
+      );
     }
   }
 
@@ -75,7 +84,7 @@ class _TeamDetailScreenState extends State<TeamDetailScreen> {
             actions: [
               if (data != null)
                 IconButton(
-                  tooltip: '구단 즐겨찾기',
+                  tooltip: tr('구단 즐겨찾기', 'Favorite club'),
                   icon: const Icon(Icons.star_border_rounded),
                   onPressed: () => _addFavorite(
                     Favorite(
@@ -115,11 +124,11 @@ class _TeamBody extends StatelessWidget {
   final void Function(Favorite) onFavoritePlayer;
 
   static const _positionOrder = ['GK', 'DF', 'MF', 'FW'];
-  static const _positionNames = {
-    'GK': '골키퍼',
-    'DF': '수비수',
-    'MF': '미드필더',
-    'FW': '공격수',
+  static Map<String, String> get _positionNames => {
+    'GK': tr('골키퍼', 'Goalkeepers'),
+    'DF': tr('수비수', 'Defenders'),
+    'MF': tr('미드필더', 'Midfielders'),
+    'FW': tr('공격수', 'Forwards'),
   };
 
   @override
@@ -177,22 +186,35 @@ class _TeamBody extends StatelessWidget {
                   if (detail.venue != null)
                     HeaderChip(detail.venue!, icon: Icons.stadium_outlined),
                   if (detail.founded != null)
-                    HeaderChip('창단 ${detail.founded}', icon: Icons.history),
+                    HeaderChip(
+                      tr('창단 ${detail.founded}', 'Founded ${detail.founded}'),
+                      icon: Icons.history,
+                    ),
                   if (detail.coach != null)
-                    HeaderChip('감독 ${detail.coach}', icon: Icons.sports),
+                    HeaderChip(
+                      tr('감독 ${detail.coach}', 'Manager ${detail.coach}'),
+                      icon: Icons.sports,
+                    ),
                 ],
               ),
             ],
           ),
         ),
-        const SectionHeader('최근 경기'),
+        SectionHeader(tr('최근 경기', 'Recent matches')),
         if (recent.isEmpty)
-          const CardList(children: [EmptyView('최근 경기가 없습니다')])
+          CardList(
+            children: [EmptyView(tr('최근 경기가 없습니다', 'No recent matches'))],
+          )
         else
           CardList(
             children: [for (final m in recent) MatchTile(m, showDate: true)],
           ),
-        SectionHeader('선수 명단 (${detail.squad.length})'),
+        SectionHeader(
+          tr(
+            '선수 명단 (${detail.squad.length})',
+            'Squad (${detail.squad.length})',
+          ),
+        ),
         for (final k in keys) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
@@ -231,6 +253,9 @@ class _TeamBody extends StatelessWidget {
                         position: k,
                         team: team,
                         dateOfBirth: p.dateOfBirth,
+                        photoUrl: p.photo,
+                        headline: p.shirtNumber?.toString(),
+                        headlineLabel: p.shirtNumber == null ? null : 'NO.',
                         stats: [
                           ('AGE', _age(p.dateOfBirth)),
                           (
@@ -247,15 +272,16 @@ class _TeamBody extends StatelessWidget {
                               type: FavoriteType.player,
                               targetId: p.id,
                               name: p.name,
+                              imageUrl: p.photo,
                             ),
                           ),
-                          child: const Padding(
+                          child: Padding(
                             padding: EdgeInsets.all(2),
                             child: Icon(
                               Icons.star_border_rounded,
                               size: 20,
                               color: AppColors.muted,
-                              semanticLabel: '선수 즐겨찾기',
+                              semanticLabel: tr('선수 즐겨찾기', 'Favorite player'),
                             ),
                           ),
                         ),

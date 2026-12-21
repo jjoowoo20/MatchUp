@@ -10,7 +10,8 @@ const BASE_URL = `https://www.thesportsdb.com/api/v1/json/${config.theSportsDbKe
 const schedule = createRateLimiter(15);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function request(path) {
+/** TheSportsDB 호출 (분당 제한 큐 공유). provider/보강 모두 이 함수를 쓴다. */
+export async function request(path) {
   // 429(너무 많은 요청)면 큐를 멈춘 채로 1분 쉬고 다시 시도 (최대 2번)
   const res = await schedule(async () => {
     let r;

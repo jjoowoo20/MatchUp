@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../services/auth_service.dart';
 import 'register_screen.dart';
+import '../../core/i18n.dart';
 
 /// 로그인 화면. 성공하면 true 를 돌려주며 닫힌다.
 class LoginScreen extends StatefulWidget {
@@ -99,8 +100,11 @@ class _LoginScreenState extends State<LoginScreen> {
                       style: AppText.hud(30, color: AppColors.accent),
                     ),
                     const SizedBox(height: 6),
-                    const Text(
-                      '로그인하고 좋아하는 구단과 선수를 저장하세요',
+                    Text(
+                      tr(
+                        '로그인하고 좋아하는 구단과 선수를 저장하세요',
+                        'Log in to save your favorite clubs and players',
+                      ),
                       textAlign: TextAlign.center,
                       style: TextStyle(color: AppColors.muted),
                     ),
@@ -110,12 +114,13 @@ class _LoginScreenState extends State<LoginScreen> {
                       keyboardType: TextInputType.emailAddress,
                       autofillHints: const [AutofillHints.email],
                       textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
-                        labelText: '이메일',
+                      decoration: InputDecoration(
+                        labelText: tr('이메일', 'Email'),
                         border: OutlineInputBorder(),
                       ),
-                      validator: (v) =>
-                          (v == null || !v.contains('@')) ? '이메일을 입력하세요' : null,
+                      validator: (v) => (v == null || !v.contains('@'))
+                          ? tr('이메일을 입력하세요', 'Enter your email')
+                          : null,
                     ),
                     const SizedBox(height: 12),
                     TextFormField(
@@ -124,7 +129,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       autofillHints: const [AutofillHints.password],
                       onFieldSubmitted: (_) => _submit(),
                       decoration: InputDecoration(
-                        labelText: '비밀번호',
+                        labelText: tr('비밀번호', 'Password'),
                         suffixIcon: IconButton(
                           icon: Icon(
                             _obscure ? Icons.visibility_off : Icons.visibility,
@@ -132,8 +137,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           onPressed: () => setState(() => _obscure = !_obscure),
                         ),
                       ),
-                      validator: (v) =>
-                          (v == null || v.isEmpty) ? '비밀번호를 입력하세요' : null,
+                      validator: (v) => (v == null || v.isEmpty)
+                          ? tr('비밀번호를 입력하세요', 'Enter your password')
+                          : null,
                     ),
                     if (_error != null) ...[
                       const SizedBox(height: 12),
@@ -153,12 +159,14 @@ class _LoginScreenState extends State<LoginScreen> {
                               height: 20,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Text('로그인'),
+                          : Text(tr('로그인', 'Log in')),
                     ),
                     const SizedBox(height: 8),
                     TextButton(
                       onPressed: _loading ? null : _goRegister,
-                      child: const Text('계정이 없나요? 회원가입'),
+                      child: Text(
+                        tr('계정이 없나요? 회원가입', 'Don\'t have an account? Sign up'),
+                      ),
                     ),
                   ],
                 ),

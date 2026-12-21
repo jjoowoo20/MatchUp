@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import 'config.dart';
 import 'session.dart';
+import 'i18n.dart';
 
 class ApiException implements Exception {
   ApiException(this.message, {this.statusCode});
@@ -44,9 +45,14 @@ class ApiClient {
 
   Future<http.Response> _send(Future<http.Response> Function() request) async {
     try {
-      return await request().timeout(const Duration(seconds: 10));
+      return await request().timeout(const Duration(seconds: 30));
     } catch (_) {
-      throw ApiException('서버에 연결할 수 없습니다. 서버가 켜져 있는지 확인하세요.');
+      throw ApiException(
+        tr(
+          '서버에 연결할 수 없습니다. 서버가 켜져 있는지 확인하세요.',
+          'Cannot reach the server. Make sure it is running.',
+        ),
+      );
     }
   }
 
@@ -61,7 +67,7 @@ class ApiClient {
     if (res.statusCode >= 200 && res.statusCode < 300) return body;
     final message = body is Map && body['error'] != null
         ? '${body['error']}'
-        : '요청 실패 (${res.statusCode})';
+        : tr('요청 실패 (${res.statusCode})', 'Request failed (${res.statusCode})');
     throw ApiException(message, statusCode: res.statusCode);
   }
 }

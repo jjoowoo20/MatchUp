@@ -9,6 +9,7 @@ import '../../widgets/game_ui.dart';
 import '../../widgets/section.dart';
 import '../../widgets/team_crest.dart';
 import '../player/player_detail_screen.dart';
+import '../../core/i18n.dart';
 
 /// 선수 랭킹: 득점왕 / 도움왕 (TOP 3 시상대 + 나머지 목록)
 class PlayerRankingScreen extends StatefulWidget {
@@ -28,11 +29,12 @@ class _PlayerRankingScreenState extends State<PlayerRankingScreen> {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('선수 랭킹'),
-          bottom: const TabBar(
+          title: Text(tr('선수 랭킹', 'Player rankings')),
+          actions: const [LangToggle(), SizedBox(width: 12)],
+          bottom: TabBar(
             tabs: [
-              Tab(text: '득점'),
-              Tab(text: '도움'),
+              Tab(text: tr('득점', 'Goals')),
+              Tab(text: tr('도움', 'Assists')),
             ],
           ),
         ),
@@ -42,8 +44,16 @@ class _PlayerRankingScreenState extends State<PlayerRankingScreen> {
               setState(() => _future = _service.getScorers(limit: 30)),
           builder: (context, stats) => TabBarView(
             children: [
-              _RankingList(stats: stats, value: (s) => s.goals, unit: '골'),
-              _RankingList(stats: stats, value: (s) => s.assists, unit: '도움'),
+              _RankingList(
+                stats: stats,
+                value: (s) => s.goals,
+                unit: tr('골', 'goals'),
+              ),
+              _RankingList(
+                stats: stats,
+                value: (s) => s.assists,
+                unit: tr('도움', 'assists'),
+              ),
             ],
           ),
         ),
@@ -67,7 +77,14 @@ class _RankingList extends StatelessWidget {
   Widget build(BuildContext context) {
     // 참고: 도움 순위는 "득점 상위 N명" 안에서 정렬한 것. 정확한 도움왕은 API 지원 여부 확인 필요.
     final sorted = [...stats]..sort((a, b) => value(b).compareTo(value(a)));
-    if (sorted.isEmpty) return const EmptyView('기록이 없습니다');
+    if (sorted.isEmpty) {
+      return EmptyView(
+        tr(
+          '득점 기록은 football-data.org API 키를 넣으면 볼 수 있어요',
+          'Scorer stats need a football-data.org API key',
+        ),
+      );
+    }
     final podium = sorted.take(3).toList();
     final rest = sorted.skip(3).toList();
 
@@ -141,7 +158,7 @@ class _PodiumCard extends StatelessWidget {
             team: stat.team,
             dateOfBirth: stat.player.dateOfBirth,
             headline: '$value',
-            headlineLabel: unit == '골' ? 'GOALS' : 'ASSISTS',
+            headlineLabel: unit == tr('골', 'goals') ? 'GOALS' : 'ASSISTS',
             tier: tierForRank(rank),
             badge: RankBadge(rank),
             stats: [
@@ -214,7 +231,10 @@ class _RankTile extends StatelessWidget {
           const SizedBox(width: 6),
           Flexible(
             child: Text(
-              '${stat.team.shortName} · ${stat.playedMatches}경기',
+              tr(
+                '${stat.team.shortName} · ${stat.playedMatches}경기',
+                '${stat.team.shortName} · ${stat.playedMatches} apps',
+              ),
               overflow: TextOverflow.ellipsis,
             ),
           ),

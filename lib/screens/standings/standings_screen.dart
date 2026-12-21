@@ -4,8 +4,10 @@ import '../../core/theme.dart';
 import '../../models/standing.dart';
 import '../../services/football_service.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/section.dart';
 import '../../widgets/team_crest.dart';
 import '../team/team_detail_screen.dart';
+import '../../core/i18n.dart';
 
 /// 리그 순위표: 순위, 경기수, 승/무/패, 득실차, 승점 + 유럽대항전/강등권 표시
 class StandingsScreen extends StatefulWidget {
@@ -30,7 +32,10 @@ class _StandingsScreenState extends State<StandingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('리그 순위')),
+      appBar: AppBar(
+        title: Text(tr('리그 순위', 'League table')),
+        actions: const [LangToggle(), SizedBox(width: 12)],
+      ),
       body: AsyncView<List<Standing>>(
         future: _future,
         onRetry: () => setState(() => _future = _service.getStandings()),
@@ -60,13 +65,16 @@ class _StandingsScreenState extends State<StandingsScreen> {
                 ),
               ),
               const SizedBox(height: 14),
-              const Wrap(
+              Wrap(
                 spacing: 16,
                 runSpacing: 8,
                 children: [
-                  _Legend(AppColors.championsLeague, '챔피언스리그'),
-                  _Legend(AppColors.europaLeague, '유로파리그'),
-                  _Legend(AppColors.relegation, '강등'),
+                  _Legend(
+                    AppColors.championsLeague,
+                    tr('챔피언스리그', 'Champions League'),
+                  ),
+                  _Legend(AppColors.europaLeague, tr('유로파리그', 'Europa League')),
+                  _Legend(AppColors.relegation, tr('강등', 'Relegation')),
                 ],
               ),
             ],
@@ -126,23 +134,23 @@ class _Row extends StatelessWidget {
           ],
           Expanded(
             child: Text(
-              header ? '팀' : s.team.shortName,
+              header ? tr('팀', 'Team') : s.team.shortName,
               overflow: TextOverflow.ellipsis,
               style: base.copyWith(fontWeight: header ? null : FontWeight.w800),
             ),
           ),
-          num(header ? '경기' : '${s.playedGames}'),
-          num(header ? '승' : '${s.won}', w: 26),
-          num(header ? '무' : '${s.draw}', w: 26),
-          num(header ? '패' : '${s.lost}', w: 26),
+          num(header ? tr('경기', 'P') : '${s.playedGames}'),
+          num(header ? tr('승', 'W') : '${s.won}', w: 26),
+          num(header ? tr('무', 'D') : '${s.draw}', w: 26),
+          num(header ? tr('패', 'L') : '${s.lost}', w: 26),
           num(
             header
-                ? '득실'
+                ? tr('득실', 'GD')
                 : '${s.goalDifference > 0 ? '+' : ''}${s.goalDifference}',
             w: 36,
           ),
           num(
-            header ? '승점' : '${s.points}',
+            header ? tr('승점', 'Pts') : '${s.points}',
             w: 40,
             style: header ? base : AppText.hud(16, color: AppColors.accent),
           ),

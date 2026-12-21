@@ -14,6 +14,7 @@ import '../../widgets/section.dart';
 import '../../widgets/team_crest.dart';
 import '../auth/require_login.dart';
 import '../team/team_detail_screen.dart';
+import '../../core/i18n.dart';
 
 /// 선수 상세: 프로필 + 시즌 기록(출전, 득점, 도움...) + 소개 + 최근 경기
 class PlayerDetailScreen extends StatefulWidget {
@@ -50,10 +51,18 @@ class _PlayerDetailScreenState extends State<PlayerDetailScreen> {
         ),
       );
       messenger.showSnackBar(
-        SnackBar(content: Text('${p.name}을(를) 즐겨찾기에 추가했어요')),
+        SnackBar(
+          content: Text(
+            tr('${p.name}을(를) 즐겨찾기에 추가했어요', 'Added ${p.name} to favorites'),
+          ),
+        ),
       );
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('즐겨찾기 실패: $e')));
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(tr('즐겨찾기 실패: $e', 'Failed to add favorite: $e')),
+        ),
+      );
     }
   }
 
@@ -71,7 +80,7 @@ class _PlayerDetailScreenState extends State<PlayerDetailScreen> {
             actions: [
               if (p != null)
                 IconButton(
-                  tooltip: '선수 즐겨찾기',
+                  tooltip: tr('선수 즐겨찾기', 'Favorite player'),
                   icon: const Icon(Icons.star_border_rounded),
                   onPressed: () => _addFavorite(p),
                 ),
@@ -85,15 +94,19 @@ class _PlayerDetailScreenState extends State<PlayerDetailScreen> {
               padding: const EdgeInsets.only(bottom: 24),
               children: [
                 _Header(p),
-                const SectionHeader('이번 시즌 기록'),
+                SectionHeader(tr('이번 시즌 기록', 'This season')),
                 _StatsGrid(p.stats),
                 if (p.profile?.description != null) ...[
-                  const SectionHeader('소개'),
+                  SectionHeader(tr('소개', 'About')),
                   _Description(p.profile!.description!),
                 ],
-                const SectionHeader('최근 경기'),
+                SectionHeader(tr('최근 경기', 'Recent matches')),
                 if (p.recentMatches.isEmpty)
-                  const CardList(children: [EmptyView('최근 경기 정보가 없습니다')])
+                  CardList(
+                    children: [
+                      EmptyView(tr('최근 경기 정보가 없습니다', 'No recent matches')),
+                    ],
+                  )
                 else
                   CardList(
                     children: [
@@ -105,7 +118,10 @@ class _PlayerDetailScreenState extends State<PlayerDetailScreen> {
                   Padding(
                     padding: const EdgeInsets.all(16),
                     child: Text(
-                      '프로필 정보 제공: ${p.profile!.source}',
+                      tr(
+                        '프로필 정보 제공: ${p.profile!.source}',
+                        'Profile data: ${p.profile!.source}',
+                      ),
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontSize: 11,
@@ -132,7 +148,13 @@ class _Header extends StatelessWidget {
     final info = <(IconData, String)>[
       if (p.nationality != null) (Icons.flag_outlined, p.nationality!),
       if (p.dateOfBirth != null)
-        (Icons.cake_outlined, '${formatApiDate(p.dateOfBirth!)} (${p.age}세)'),
+        (
+          Icons.cake_outlined,
+          tr(
+            '${formatApiDate(p.dateOfBirth!)} (${p.age}세)',
+            '${formatApiDate(p.dateOfBirth!)} (age ${p.age})',
+          ),
+        ),
       if (p.profile?.height != null) (Icons.height, p.profile!.height!),
       if (p.profile?.weight != null)
         (Icons.monitor_weight_outlined, p.profile!.weight!),
@@ -245,12 +267,15 @@ class _StatsGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = stats;
     if (s == null) {
-      return const CardList(
+      return CardList(
         children: [
           MessageView(
             icon: Icons.query_stats,
-            title: '기록 정보가 없어요',
-            message: '사용 중인 API 플랜에서 제공하지 않을 수 있어요',
+            title: tr('기록 정보가 없어요', 'No stats available'),
+            message: tr(
+              '사용 중인 API 플랜에서 제공하지 않을 수 있어요',
+              'The current data source may not provide them',
+            ),
             compact: true,
           ),
         ],
@@ -258,12 +283,12 @@ class _StatsGrid extends StatelessWidget {
     }
     // 게이지 최대값: 한 시즌(38경기) 기준 대략적인 상한
     final items = <(String, int?, int, Color)>[
-      ('출전', s.appearances, 38, AppColors.cyan),
-      ('득점', s.goals, 30, AppColors.accent),
-      ('도움', s.assists, 20, AppColors.mf),
-      ('출전 시간(분)', s.minutesPlayed, 3420, AppColors.cyan),
-      ('경고', s.yellowCards, 12, AppColors.europaLeague),
-      ('퇴장', s.redCards, 3, AppColors.relegation),
+      (tr('출전', 'Apps'), s.appearances, 38, AppColors.cyan),
+      (tr('득점', 'Goals'), s.goals, 30, AppColors.accent),
+      (tr('도움', 'Assists'), s.assists, 20, AppColors.mf),
+      (tr('출전 시간(분)', 'Minutes'), s.minutesPlayed, 3420, AppColors.cyan),
+      (tr('경고', 'Yellow cards'), s.yellowCards, 12, AppColors.europaLeague),
+      (tr('퇴장', 'Red cards'), s.redCards, 3, AppColors.relegation),
     ].where((e) => e.$2 != null).toList();
 
     return CardList(
@@ -313,7 +338,7 @@ class _DescriptionState extends State<_Description> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  _expanded ? '접기' : '더보기',
+                  _expanded ? tr('접기', 'Show less') : tr('더보기', 'Show more'),
                   style: const TextStyle(
                     color: AppColors.accent,
                     fontWeight: FontWeight.w700,

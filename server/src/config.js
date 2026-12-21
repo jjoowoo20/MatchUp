@@ -2,11 +2,11 @@ import 'dotenv/config';
 
 export const config = {
   port: Number(process.env.PORT ?? 3000),
-  // auto: 키가 있으면 football-data, 없으면 mock
+  // auto: football-data 키가 있으면 football-data, 없으면 thesportsdb(키 없이 실제 데이터)
   provider: (() => {
     const p = process.env.FOOTBALL_PROVIDER || 'auto';
     if (p !== 'auto') return p;
-    return process.env.FOOTBALL_API_KEY ? 'football-data' : 'mock';
+    return process.env.FOOTBALL_API_KEY ? 'football-data' : 'thesportsdb';
   })(),
   apiKey: process.env.FOOTBALL_API_KEY ?? '',
   cacheTtlSeconds: Number(process.env.CACHE_TTL_SECONDS ?? 60),

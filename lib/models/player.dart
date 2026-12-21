@@ -7,6 +7,8 @@ class Player {
     this.position,
     this.nationality,
     this.dateOfBirth,
+    this.shirtNumber,
+    this.photo,
   });
 
   final int id;
@@ -14,6 +16,8 @@ class Player {
   final String? position;
   final String? nationality;
   final String? dateOfBirth;
+  final int? shirtNumber;
+  final String? photo; // 얼굴 사진 URL (데이터 제공자가 주는 경우)
 
   factory Player.fromJson(Map<String, dynamic> json) => Player(
     id: json['id'] as int,
@@ -21,6 +25,8 @@ class Player {
     position: json['position'] as String?,
     nationality: json['nationality'] as String?,
     dateOfBirth: json['dateOfBirth'] as String?,
+    shirtNumber: json['shirtNumber'] as int?,
+    photo: json['photo'] as String?,
   );
 }
 

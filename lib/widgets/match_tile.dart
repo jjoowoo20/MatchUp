@@ -6,6 +6,7 @@ import '../models/match.dart';
 import '../models/team.dart';
 import '../screens/team/team_detail_screen.dart';
 import 'team_crest.dart';
+import '../core/i18n.dart';
 
 /// 경기 상태 뱃지: LIVE / 종료 / 시작 시간
 class MatchStatusBadge extends StatelessWidget {
@@ -85,7 +86,7 @@ class MatchTile extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
-                '${formatMatchDate(match.utcDate)}${match.matchday != null ? ' · ${match.matchday}라운드' : ''}',
+                '${formatMatchDate(match.utcDate)}${match.matchday != null ? tr(' · ${match.matchday}라운드', ' · MD ${match.matchday}') : ''}',
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: AppColors.muted,
                 ),

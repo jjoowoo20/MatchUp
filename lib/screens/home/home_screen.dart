@@ -16,6 +16,7 @@ import '../../widgets/section.dart';
 import '../../widgets/team_crest.dart';
 import '../player/player_detail_screen.dart';
 import '../team/team_detail_screen.dart';
+import '../../core/i18n.dart';
 
 /// 홈: 주요 경기(진행 중 or 다음 경기) / 다가오는 경기 / 득점 TOP / 최근 결과 / 순위 TOP 5
 class HomeScreen extends StatefulWidget {
@@ -79,9 +80,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   const _HomeHeader(),
                   MessageView(
                     icon: Icons.wifi_off_rounded,
-                    title: '불러오지 못했어요',
+                    title: tr('불러오지 못했어요', 'Couldn\'t load'),
                     message: '${snap.error}',
-                    actionLabel: '다시 시도',
+                    actionLabel: tr('다시 시도', 'Retry'),
                     onAction: () => setState(_load),
                   ),
                 ],
@@ -106,18 +107,22 @@ class _HomeScreenState extends State<HomeScreen> {
               children: [
                 _HomeHeader(featured: featured),
                 if (live.length > 1) ...[
-                  const SectionHeader('진행 중'),
+                  SectionHeader(tr('진행 중', 'Live now')),
                   CardList(
                     children: [for (final m in live.skip(1)) MatchTile(m)],
                   ),
                 ],
                 SectionHeader(
-                  '다가오는 경기',
-                  actionLabel: '일정',
+                  tr('다가오는 경기', 'Upcoming'),
+                  actionLabel: tr('일정', 'Fixtures'),
                   onAction: () => mainTab.value = MainTabs.fixtures,
                 ),
                 if (upcoming.isEmpty)
-                  const CardList(children: [EmptyView('예정된 경기가 없습니다')])
+                  CardList(
+                    children: [
+                      EmptyView(tr('예정된 경기가 없습니다', 'No upcoming matches')),
+                    ],
+                  )
                 else
                   SizedBox(
                     height: 172,
@@ -130,15 +135,24 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 SectionHeader(
-                  '득점 TOP',
-                  actionLabel: '랭킹',
+                  tr('득점 TOP', 'Top scorers'),
+                  actionLabel: tr('랭킹', 'Rankings'),
                   onAction: () => mainTab.value = MainTabs.players,
                 ),
                 AsyncView<List<PlayerStat>>(
                   future: _scorers,
                   compact: true,
                   builder: (context, stats) => stats.isEmpty
-                      ? const CardList(children: [EmptyView('기록이 없습니다')])
+                      ? CardList(
+                          children: [
+                            EmptyView(
+                              tr(
+                                '득점 기록은 football-data.org API 키를 넣으면 볼 수 있어요',
+                                'Scorer stats need a football-data.org API key',
+                              ),
+                            ),
+                          ],
+                        )
                       : SizedBox(
                           height: 140 * 1.42,
                           child: ListView.separated(
@@ -173,9 +187,13 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                 ),
-                const SectionHeader('최근 결과'),
+                SectionHeader(tr('최근 결과', 'Latest results')),
                 if (recent.isEmpty)
-                  const CardList(children: [EmptyView('최근 경기가 없습니다')])
+                  CardList(
+                    children: [
+                      EmptyView(tr('최근 경기가 없습니다', 'No recent matches')),
+                    ],
+                  )
                 else
                   CardList(
                     children: [
@@ -184,8 +202,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                   ),
                 SectionHeader(
-                  '순위',
-                  actionLabel: '전체 순위',
+                  tr('순위', 'Table'),
+                  actionLabel: tr('전체 순위', 'Full table'),
                   onAction: () => mainTab.value = MainTabs.standings,
                 ),
                 AsyncView<List<Standing>>(
@@ -243,6 +261,8 @@ class _HomeHeader extends StatelessWidget {
                 formatMatchDate(DateTime.now()),
                 style: const TextStyle(color: AppColors.muted, fontSize: 13),
               ),
+              const SizedBox(width: 10),
+              const LangToggle(),
             ],
           ),
           const SizedBox(height: 6),

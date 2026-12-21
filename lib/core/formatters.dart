@@ -1,8 +1,11 @@
 import 'package:intl/intl.dart';
 
-final _date = DateFormat('M월 d일 (E)', 'ko');
-final _time = DateFormat('HH:mm');
+import 'i18n.dart';
 
-String formatMatchDate(DateTime d) => _date.format(d.toLocal());
-String formatMatchTime(DateTime d) => _time.format(d.toLocal());
+// 언어 설정에 따라 "12월 22일 (화)" / "Dec 22 (Tue)"
+String formatMatchDate(DateTime d) => DateFormat(
+  I18n.isEn ? 'MMM d (E)' : 'M월 d일 (E)',
+  I18n.localeCode,
+).format(d.toLocal());
+String formatMatchTime(DateTime d) => DateFormat('HH:mm').format(d.toLocal());
 String formatApiDate(DateTime d) => DateFormat('yyyy-MM-dd').format(d);

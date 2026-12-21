@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
+import '../core/i18n.dart';
 
 /// Future 결과에 따라 로딩 / 에러(다시 시도) / 데이터 화면을 보여주는 공통 위젯
 class AsyncView<T> extends StatelessWidget {
@@ -35,9 +36,9 @@ class AsyncView<T> extends StatelessWidget {
         if (snapshot.hasError) {
           return MessageView(
             icon: Icons.wifi_off_rounded,
-            title: '불러오지 못했어요',
+            title: tr('불러오지 못했어요', 'Couldn\'t load'),
             message: '${snapshot.error}',
-            actionLabel: onRetry == null ? null : '다시 시도',
+            actionLabel: onRetry == null ? null : tr('다시 시도', 'Retry'),
             onAction: onRetry,
             compact: compact,
           );
