@@ -42,7 +42,7 @@ server/                      Node.js (Express)
 ├─ src/config.js             환경변수, 지원 리그 목록(LEAGUES)
 ├─ src/cache.js              메모리 캐시
 ├─ src/providers/            축구 API 어댑터 (mock, football-data)
-├─ src/enrichers/            선수 프로필 보강 (TheSportsDB)
+├─ src/enrichers/            선수 프로필 보강 (TheSportsDB), 사진 보충 (Wikimedia)
 ├─ src/routes/               football.js(경기 데이터), auth.js(회원가입/로그인), favorites.js(즐겨찾기)
 ├─ src/middleware/auth.js    JWT 토큰 발급/검증
 └─ db/schema.sql             MySQL 테이블 (users, favorites)
@@ -60,8 +60,8 @@ server/                      Node.js (Express)
 | GET | `/api/teams/:id` | 구단 정보 + 선수 명단 |
 | GET | `/api/teams/:id/matches?limit=5` | 구단 최근 경기 |
 | GET | `/api/players/:id?league=PL` | 선수 상세 (기본 정보, 시즌 기록, 최근 경기, 프로필) |
-| GET | `/api/img?url=...` | 엠블럼/사진 이미지 프록시 (football-data, TheSportsDB 이미지만 허용. 웹 CORS 대응) |
-| GET | `/api/photos/player?name=...&dob=YYYY-MM-DD` | 선수 얼굴 사진 (TheSportsDB, 분당 25회 제한, `server/.cache/photos.json` 에 저장). 없으면 404 |
+| GET | `/api/img?url=...` | 엠블럼/사진 이미지 프록시 (football-data, TheSportsDB, Wikimedia 이미지만 허용. 웹 CORS 대응) |
+| GET | `/api/photos/player?name=...&dob=YYYY-MM-DD` | 선수 얼굴 사진 (TheSportsDB, 분당 15회 제한 → 없으면 Wikimedia Commons, `server/.cache/photos.json` 에 저장). 없으면 404 |
 | POST | `/api/auth/register` | 회원가입 `{email, password, nickname}` → `{token, user}` |
 | POST | `/api/auth/login` | 로그인 `{email, password}` → `{token, user}` |
 | GET | `/api/auth/me` | 내 정보 (토큰 확인용) 🔒 |
@@ -106,6 +106,7 @@ flutter run
 | [TheSportsDB](https://www.thesportsdb.com) | 선수 사진, 키, 몸무게, 출생지, 소개 | 분당 30회 | 공개 키 `123` (가입 불필요) |
 
 - football-data.org 무료 플랜에서는 선수별 상세 기록(출전 시간, 경고 등)이 막혀 있을 수 있다. 막히면 서버가 자동으로 **득점 랭킹의 기록(출전/득점/도움)**으로 대체한다.
+- Wikimedia Commons 사진은 자유 라이선스지만 대부분 **출처·작가 표시**가 필요하다 (CC BY / BY-SA). 앱을 공개 배포하려면 화면에 출처를 넣을 것.
 - TheSportsDB 무료 키는 이름 검색 결과가 1명뿐이라 동명이인이 잡힐 수 있다. 그래서 **생년월일이 일치할 때만** 프로필을 붙인다.
 - 그 외 후보였던 API-Football(api-sports)은 무료 플랜이 하루 100회이고 시즌 제한이 있어서 제외했다.
 

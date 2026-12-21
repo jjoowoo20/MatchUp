@@ -66,8 +66,8 @@ footballRouter.get('/players/:id', async (req, res, next) => {
     const player = await cached(`player:${req.params.id}:${league}`, ttl * 10, () =>
       provider.getPlayer(req.params.id, { league }));
 
-    // 시즌 기록을 못 구했으면 득점 랭킹에서 찾아본다 (football-data 무료 플랜 대비)
-    let stats = player.stats;
+    // football-data 무료 플랜은 선수 기록을 전부 0 으로 준다 → 출전 0 이면 기록 없음으로 보고 득점 랭킹에서 찾는다
+    let stats = player.stats?.appearances ? player.stats : null;
     if (!stats) {
       const scorers = await cached(`scorers:${league}:50`, ttl, () => provider.getScorers(league, { limit: 50 }));
       const s = scorers.find((x) => x.player.id === player.id);
@@ -77,7 +77,7 @@ footballRouter.get('/players/:id', async (req, res, next) => {
     // 사진/키/몸무게/소개 보강 (하루 캐시)
     // provider 가 프로필을 직접 주면(thesportsdb) 그대로 사용
     const profile = player.profile ?? (config.playerProfileSource === 'thesportsdb'
-      ? await cached(`profile:${player.id}`, 60 * 60 * 24, () => findPlayerProfile(player))
+      ? await cached(`profile:${player.id}`, 60 * 60 * 24, () => findPlayerProfile(player)).catch(() => null) // 오류는 캐시하지 않고 다음에 다시 시도
       : null);
 
     res.json({ ...player, stats, profile });

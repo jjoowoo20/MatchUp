@@ -10,19 +10,32 @@ const BASE_URL = `https://www.thesportsdb.com/api/v1/json/${config.theSportsDbKe
 const schedule = createRateLimiter(15);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** TheSportsDB 호출 (분당 제한 큐 공유). provider/보강 모두 이 함수를 쓴다. */
-export async function request(path) {
-  // 429(너무 많은 요청)면 큐를 멈춘 채로 1분 쉬고 다시 시도 (최대 2번)
+// 429 를 받으면 이 시각까지는 부르지 않는다
+let blockedUntil = 0;
+
+/**
+ * TheSportsDB 호출 (분당 제한 큐 공유). provider/보강 모두 이 함수를 쓴다.
+ * - urgent: 쌓여 있는 사진 찾기보다 먼저 실행
+ * - optional: 없어도 되는 정보. 한도 초과(429)면 기다리지 않고 바로 에러
+ */
+export async function request(path, { urgent = true, optional = false } = {}) {
+  const assertNotBlocked = () => {
+    if (optional && Date.now() < blockedUntil) throw new Error('TheSportsDB 429 (잠시 쉬는 중)');
+  };
+  assertNotBlocked(); // 큐에서 기다릴 필요도 없음
   const res = await schedule(async () => {
     let r;
     for (let attempt = 0; attempt < 3; attempt++) {
+      assertNotBlocked();
+      const wait = blockedUntil - Date.now();
+      if (wait > 0) await sleep(wait);
       r = await fetch(`${BASE_URL}${path}`);
       if (r.status !== 429) return r;
-      console.warn('[TheSportsDB] 429 - 60초 후 다시 시도');
-      await sleep(60_000);
+      console.warn('[TheSportsDB] 429 - 60초 동안 쉼');
+      blockedUntil = Date.now() + 60_000;
     }
     return r;
-  });
+  }, { urgent });
   if (!res.ok) throw new Error(`TheSportsDB ${res.status}`);
   return res.json();
 }
@@ -39,52 +52,58 @@ const SEARCH_ALIASES = {
   rodri: 'Rodrigo Hernandez Cascante',
 };
 
-async function searchCandidates(name) {
+async function searchCandidates(name, options) {
   const query = SEARCH_ALIASES[normalize(name)] ?? name;
-  const search = await request(`/searchplayers.php?p=${encodeURIComponent(query.replaceAll(' ', '_'))}`);
+  const search = await request(`/searchplayers.php?p=${encodeURIComponent(query.replaceAll(' ', '_'))}`, options);
   return (search.player ?? []).filter((p) => p.strSport === 'Soccer');
 }
 
 // 이름으로 검색해서 같은 선수 찾기 (생년월일이 있으면 생년월일 일치, 없으면 이름 완전 일치)
 async function searchPlayer({ name, dateOfBirth }) {
-  const candidates = await searchCandidates(name);
+  const candidates = await searchCandidates(name, { optional: true });
   return dateOfBirth
     ? candidates.find((p) => p.dateBorn === dateOfBirth) ?? null
     : candidates.find((p) => normalize(p.strPlayer) === normalize(name)) ?? null;
 }
 
-/** 선수 얼굴 사진 URL. 검색 1회만 사용. 없으면 null, 네트워크 오류면 undefined(캐시하지 말 것) */
+const photoOf = (p) => orNull(p.strCutout) ?? orNull(p.strThumb) ?? orNull(p.strRender);
+
+/** 선수 얼굴 사진 URL. 없으면 null, 네트워크 오류면 undefined(캐시하지 말 것) */
 export async function findPlayerPhoto({ name, dateOfBirth }) {
   try {
-    // 사진은 소개글보다 덜 민감하니까 생년월일이 안 맞으면 이름 완전 일치로도 허용
-    const candidates = await searchCandidates(name);
-    const match = (dateOfBirth && candidates.find((p) => p.dateBorn === dateOfBirth))
-      ?? candidates.find((p) => normalize(p.strPlayer) === normalize(name));
-    // (별칭 검색은 생년월일 일치로 확인)
-    if (!match) return null;
-    return orNull(match.strCutout) ?? orNull(match.strThumb) ?? orNull(match.strRender);
+    const candidates = await searchCandidates(name, { urgent: false, optional: true });
+    const match = dateOfBirth
+      ? candidates.find((p) => p.dateBorn === dateOfBirth)
+        // 생년월일이 며칠 다르게 등록된 경우: 이름이 완전히 같고 태어난 해도 같을 때만
+        ?? candidates.find((p) => normalize(p.strPlayer) === normalize(name)
+          && (!p.dateBorn || p.dateBorn.slice(0, 4) === dateOfBirth.slice(0, 4)))
+      : candidates.find((p) => normalize(p.strPlayer) === normalize(name));
+    if (match && photoOf(match)) return photoOf(match);
+
+    // 이름이 다르게 등록된 선수 (Oliver McBurnie → Oli McBurnie): 성으로 다시 검색, 생년월일로 확인
+    const lastName = name.trim().split(/\s+/).at(-1);
+    if (!dateOfBirth || lastName === name.trim()) return null;
+    const other = (await searchCandidates(lastName, { urgent: false, optional: true }))
+      .find((p) => p.dateBorn === dateOfBirth && photoOf(p));
+    return other ? photoOf(other) : null;
   } catch (e) {
     console.warn('[TheSportsDB photo]', e.message);
     return undefined;
   }
 }
 
+/** 선수 프로필. 없으면 null, 네트워크 오류/한도 초과면 에러 (호출한 쪽에서 무시할 것) */
 export async function findPlayerProfile({ name, dateOfBirth }) {
-  try {
-    const match = await searchPlayer({ name, dateOfBirth });
-    if (!match) return null;
+  const match = await searchPlayer({ name, dateOfBirth });
+  if (!match) return null;
 
-    const detail = (await request(`/lookupplayer.php?id=${match.idPlayer}`)).players?.[0] ?? match;
-    return {
-      photo: orNull(detail.strCutout) ?? orNull(detail.strThumb),
-      height: orNull(detail.strHeight),
-      weight: orNull(detail.strWeight),
-      birthPlace: orNull(detail.strBirthLocation),
-      description: orNull(detail.strDescriptionEN),
-      source: 'TheSportsDB',
-    };
-  } catch (e) {
-    console.warn('[TheSportsDB]', e.message);
-    return null;
-  }
+  const detail = (await request(`/lookupplayer.php?id=${match.idPlayer}`, { optional: true })).players?.[0] ?? match;
+  return {
+    photo: orNull(detail.strCutout) ?? orNull(detail.strThumb),
+    height: orNull(detail.strHeight),
+    weight: orNull(detail.strWeight),
+    birthPlace: orNull(detail.strBirthLocation),
+    description: orNull(detail.strDescriptionEN),
+    source: 'TheSportsDB',
+  };
 }

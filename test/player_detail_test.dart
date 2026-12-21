@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:match_up/core/i18n.dart';
 import 'package:match_up/core/labels.dart';
+import 'package:match_up/core/names_ko.dart';
 import 'package:match_up/models/team.dart';
 import 'package:match_up/models/player_detail.dart';
 
@@ -64,6 +65,7 @@ void main() {
     I18n.lang.value = AppLang.en;
     expect(Team.fromJson(json).shortName, 'Liverpool');
     I18n.lang.value = AppLang.ko;
+    expect(displayPlayerName('João Pedro'), '주앙 페드루');
     expect(Team.fromJson(json).shortName, '리버풀');
   });
 }

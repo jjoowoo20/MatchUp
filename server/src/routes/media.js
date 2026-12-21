@@ -1,13 +1,14 @@
 // 이미지 프록시 + 선수 사진. 앱(특히 Flutter 웹)이 외부 이미지 서버의 CORS 에 막히지 않도록 우리 서버가 대신 받아서 준다.
 import { Router } from 'express';
 import { findPlayerPhoto } from '../enrichers/theSportsDb.js';
+import { findWikimediaPhoto } from '../enrichers/wikimedia.js';
 import { getCachedPhoto, setCachedPhoto } from '../photoCache.js';
 import { config } from '../config.js';
 
 export const mediaRouter = Router();
 
 // 오픈 프록시가 되지 않도록 허용한 이미지 서버만
-const ALLOWED_HOSTS = [/^crests\.football-data\.org$/, /(^|\.)thesportsdb\.com$/];
+const ALLOWED_HOSTS = [/^crests\.football-data\.org$/, /(^|\.)thesportsdb\.com$/, /^(commons|upload|thumb)\.wikimedia\.org$/];
 const isAllowed = (u) => u.protocol === 'https:' && ALLOWED_HOSTS.some((re) => re.test(u.hostname));
 
 // 메모리 이미지 캐시 (최근 것 위주로 최대 MAX 개)
@@ -21,7 +22,7 @@ async function fetchImage(url) {
     images.set(url, hit);
     return hit;
   }
-  const res = await fetch(url);
+  const res = await fetch(url, { headers: { 'User-Agent': 'FootballInfoApp/1.0 (student project)' } });
   if (!res.ok || !isAllowed(new URL(res.url))) {
     const err = new Error(`이미지를 가져오지 못했습니다 (${res.status})`);
     err.status = 502;
@@ -39,9 +40,9 @@ async function fetchImage(url) {
   return img;
 }
 
-function sendImage(res, img) {
+function sendImage(res, img, maxAge = 604800) {
   res.set('Content-Type', img.type);
-  res.set('Cache-Control', 'public, max-age=604800');
+  res.set('Cache-Control', `public, max-age=${maxAge}`);
   res.send(img.body);
 }
 
@@ -62,16 +63,24 @@ mediaRouter.get('/img', async (req, res, next) => {
 // 같은 선수 사진을 동시에 여러 번 찾지 않도록
 const pending = new Map();
 
+// TheSportsDB(배경 없는 사진) 먼저, 없으면 Wikimedia.
+// final: false = 한쪽이 오류/한도 초과라 임시 결과. 저장하지 않고 다음에 다시 찾는다.
+async function findPhoto(player) {
+  const first = await findPlayerPhoto(player);
+  if (first) return { url: first, final: true };
+  const second = await findWikimediaPhoto(player);
+  return { url: second ?? null, final: first !== undefined && second !== undefined };
+}
+
 async function lookupPhoto(name, dateOfBirth) {
   const key = `${name.toLowerCase()}|${dateOfBirth ?? ''}`;
   const cachedUrl = getCachedPhoto(key);
-  if (cachedUrl !== undefined) return cachedUrl;
+  if (cachedUrl !== undefined) return { url: cachedUrl, final: true };
   if (!pending.has(key)) {
-    pending.set(key, findPlayerPhoto({ name, dateOfBirth })
-      .then((url) => {
-        // 네트워크 오류(undefined)는 캐시하지 않고 다음에 다시 시도
-        if (url !== undefined) setCachedPhoto(key, url);
-        return url ?? null;
+    pending.set(key, findPhoto({ name, dateOfBirth })
+      .then((result) => {
+        if (result.final) setCachedPhoto(key, result.url);
+        return result;
       })
       .finally(() => pending.delete(key)));
   }
@@ -85,11 +94,11 @@ mediaRouter.get('/photos/player', async (req, res, next) => {
   if (!name || name.length > 80) return res.status(400).json({ error: 'name 필요' });
   if (config.playerProfileSource !== 'thesportsdb') return res.status(404).json({ error: '사진 없음' });
   try {
-    const url = await lookupPhoto(name, dob);
+    const { url, final } = await lookupPhoto(name, dob);
     if (!url) {
-      res.set('Cache-Control', 'public, max-age=3600');
+      res.set('Cache-Control', 'public, max-age=300'); // 나중에 사진이 생기면 금방 보이도록 짧게
       return res.status(404).json({ error: '사진 없음' });
     }
-    sendImage(res, await fetchImage(url));
+    sendImage(res, await fetchImage(url), final ? undefined : 300);
   } catch (e) { next(e); }
 });

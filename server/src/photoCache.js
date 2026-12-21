@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '.cache');
 const FILE = path.join(DIR, 'photos.json');
 const FOUND_TTL = 30 * 24 * 60 * 60 * 1000; // 찾은 사진: 30일
+// 사진 찾는 방법을 바꾸면 올린다 → 예전에 못 찾은 선수를 바로 다시 찾음
+const LOOKUP_VERSION = 2;
 const MISS_TTL = 3 * 24 * 60 * 60 * 1000; // 못 찾은 선수: 3일 뒤 다시 시도
 
 let entries = {};
@@ -29,12 +31,13 @@ function saveSoon() {
 export function getCachedPhoto(key) {
   const e = entries[key];
   if (!e) return undefined;
+  if (!e.url && e.v !== LOOKUP_VERSION) return undefined;
   const ttl = e.url ? FOUND_TTL : MISS_TTL;
   if (Date.now() - e.at > ttl) return undefined;
   return e.url;
 }
 
 export function setCachedPhoto(key, url) {
-  entries[key] = { url: url ?? null, at: Date.now() };
+  entries[key] = { url: url ?? null, at: Date.now(), v: LOOKUP_VERSION };
   saveSoon();
 }

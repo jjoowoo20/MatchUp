@@ -6,10 +6,10 @@ import 'i18n.dart';
 /// 악센트/대소문자/구단 접미사 무시하고 비교하기 위한 키
 String _key(String s) => s
     .toLowerCase()
-    .replaceAll(RegExp(r'[áàâä]'), 'a')
+    .replaceAll(RegExp(r'[áàâäãå]'), 'a')
     .replaceAll(RegExp(r'[éèêë]'), 'e')
     .replaceAll(RegExp(r'[íìîï]'), 'i')
-    .replaceAll(RegExp(r'[óòôöø]'), 'o')
+    .replaceAll(RegExp(r'[óòôöõø]'), 'o')
     .replaceAll(RegExp(r'[úùûü]'), 'u')
     .replaceAll('ß', 'ss')
     .replaceAll('ç', 'c')
