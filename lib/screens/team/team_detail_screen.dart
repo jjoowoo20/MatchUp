@@ -9,6 +9,7 @@ import '../../models/team_detail.dart';
 import '../../services/favorites_service.dart';
 import '../../services/football_service.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/game_ui.dart';
 import '../../widgets/match_tile.dart';
 import '../../widgets/section.dart';
 import '../../widgets/team_crest.dart';
@@ -140,23 +141,33 @@ class _TeamBody extends StatelessWidget {
           child: Column(
             children: [
               Container(
-                padding: const EdgeInsets.all(14),
-                decoration: const BoxDecoration(
-                  color: Colors.white,
+                width: 132,
+                height: 132,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
                   shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      AppColors.accent.withValues(alpha: 0.22),
+                      Colors.transparent,
+                    ],
+                  ),
                 ),
-                child: TeamCrest(team, size: 72),
+                child: TeamCrest(team, size: 100),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 10),
               Text(
-                team.name,
+                team.name.toUpperCase(),
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w900,
-                  color: Colors.white,
-                ),
+                style: AppText.hud(24),
               ),
+              if (team.tla != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  team.tla!,
+                  style: AppText.caps.copyWith(color: AppColors.accent),
+                ),
+              ],
               const SizedBox(height: 14),
               Wrap(
                 alignment: WrapAlignment.center,
@@ -184,51 +195,89 @@ class _TeamBody extends StatelessWidget {
         SectionHeader('선수 명단 (${detail.squad.length})'),
         for (final k in keys) ...[
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-            child: Text(
-              _positionNames[k] ?? k,
-              style: const TextStyle(
-                color: AppColors.muted,
-                fontWeight: FontWeight.w700,
-                fontSize: 13,
-              ),
-            ),
-          ),
-          CardList(
-            children: [
-              for (final p in groups[k]!)
-                ListTile(
-                  onTap: () => PlayerDetailScreen.open(context, p.id),
-                  leading: InitialAvatar(
-                    name: p.name,
-                    colorSeed: team.id,
-                    size: 40,
-                  ),
-                  title: Text(
-                    p.name,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: p.nationality == null ? null : Text(p.nationality!),
-                  trailing: IconButton(
-                    tooltip: '선수 즐겨찾기',
-                    icon: const Icon(
-                      Icons.star_border_rounded,
-                      color: AppColors.muted,
-                    ),
-                    onPressed: () => onFavoritePlayer(
-                      Favorite(
-                        type: FavoriteType.player,
-                        targetId: p.id,
-                        name: p.name,
-                      ),
-                    ),
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+            child: Row(
+              children: [
+                Text(k, style: AppText.hud(16, color: AppColors.position(k))),
+                const SizedBox(width: 8),
+                Text(
+                  _positionNames[k] ?? '',
+                  style: const TextStyle(
+                    color: AppColors.muted,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
                   ),
                 ),
-            ],
+                const SizedBox(width: 10),
+                const Expanded(child: Divider()),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: LayoutBuilder(
+              builder: (context, c) {
+                // 폭에 맞춰 한 줄에 3~5장
+                final perRow = (c.maxWidth / 130).floor().clamp(3, 5);
+                final w = (c.maxWidth - (perRow - 1) * 10) / perRow;
+                return Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    for (final p in groups[k]!)
+                      PlayerCard(
+                        width: w,
+                        name: p.name,
+                        position: k,
+                        team: team,
+                        dateOfBirth: p.dateOfBirth,
+                        stats: [
+                          ('AGE', _age(p.dateOfBirth)),
+                          (
+                            'NAT',
+                            (p.nationality ?? '-').characters
+                                .take(3)
+                                .toString()
+                                .toUpperCase(),
+                          ),
+                        ],
+                        badge: InkWell(
+                          onTap: () => onFavoritePlayer(
+                            Favorite(
+                              type: FavoriteType.player,
+                              targetId: p.id,
+                              name: p.name,
+                            ),
+                          ),
+                          child: const Padding(
+                            padding: EdgeInsets.all(2),
+                            child: Icon(
+                              Icons.star_border_rounded,
+                              size: 20,
+                              color: AppColors.muted,
+                              semanticLabel: '선수 즐겨찾기',
+                            ),
+                          ),
+                        ),
+                        onTap: () => PlayerDetailScreen.open(context, p.id),
+                      ),
+                  ],
+                );
+              },
+            ),
           ),
           const SizedBox(height: 8),
         ],
       ],
     );
+  }
+
+  static String _age(String? dob) {
+    final d = dob == null ? null : DateTime.tryParse(dob);
+    if (d == null) return '-';
+    final now = DateTime.now();
+    final had =
+        now.month > d.month || (now.month == d.month && now.day >= d.day);
+    return '${now.year - d.year - (had ? 0 : 1)}';
   }
 }

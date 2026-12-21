@@ -18,22 +18,18 @@ class MatchStatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final (label, fg, bg) = switch (match.status) {
       MatchStatus.live => ('LIVE', Colors.white, AppColors.live),
-      MatchStatus.finished => (
-        '종료',
-        onDark ? Colors.white70 : AppColors.muted,
-        onDark ? Colors.white12 : AppColors.background,
-      ),
+      MatchStatus.finished => ('FT', AppColors.muted, AppColors.panelHigh),
       _ => (
         formatMatchTime(match.utcDate),
-        onDark ? AppColors.accent : AppColors.purple,
-        onDark ? Colors.white12 : AppColors.purple.withValues(alpha: 0.08),
+        AppColors.accent,
+        AppColors.accent.withValues(alpha: 0.12),
       ),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(6),
+        shape: gameShape(cut: 5, side: BorderSide.none),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -54,8 +50,9 @@ class MatchStatusBadge extends StatelessWidget {
             style: TextStyle(
               color: fg,
               fontSize: 11,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.3,
+              fontWeight: FontWeight.w900,
+              fontStyle: FontStyle.italic,
+              letterSpacing: 0.6,
             ),
           ),
         ],
@@ -108,17 +105,33 @@ class MatchTile extends StatelessWidget {
                 child: Column(
                   children: [
                     if (_hasScore)
-                      Text(
-                        '$h - $a',
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          color: match.status == MatchStatus.live
-                              ? AppColors.live
-                              : AppColors.ink,
-                          fontFeatures: const [FontFeature.tabularFigures()],
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: ShapeDecoration(
+                          color: AppColors.background,
+                          shape: gameShape(
+                            cut: 6,
+                            side: BorderSide(
+                              color: match.status == MatchStatus.live
+                                  ? AppColors.live
+                                  : AppColors.line,
+                            ),
+                          ),
+                        ),
+                        child: Text(
+                          '$h : $a',
+                          style: AppText.hud(
+                            20,
+                            color: match.status == MatchStatus.live
+                                ? AppColors.live
+                                : AppColors.ink,
+                          ),
                         ),
                       ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 4),
                     MatchStatusBadge(match),
                   ],
                 ),
@@ -153,7 +166,7 @@ class _TeamSide extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         textAlign: alignEnd ? TextAlign.end : TextAlign.start,
         style: TextStyle(
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w800,
           color: dim ? AppColors.muted : AppColors.ink,
         ),
       ),
@@ -192,13 +205,13 @@ class MatchCard extends StatelessWidget {
         onTap: () => TeamDetailScreen.open(context, t.id),
         child: Column(
           children: [
-            TeamCrest(t, size: 40),
+            TeamCrest(t, size: 44),
             const SizedBox(height: 8),
             Text(
               t.shortName,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
             ),
           ],
         ),
@@ -224,10 +237,8 @@ class MatchCard extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 22),
                     child: Text(
-                      'vs',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: AppColors.muted,
-                      ),
+                      'VS',
+                      style: AppText.hud(16, color: AppColors.accent),
                     ),
                   ),
                   team(match.awayTeam),

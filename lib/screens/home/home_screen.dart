@@ -2,18 +2,22 @@ import 'package:flutter/material.dart';
 
 import '../../app.dart';
 import '../../core/formatters.dart';
+import '../../core/labels.dart';
 import '../../core/theme.dart';
 import '../../models/match.dart';
+import '../../models/player.dart';
 import '../../models/standing.dart';
 import '../../models/team.dart';
 import '../../services/football_service.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/game_ui.dart';
 import '../../widgets/match_tile.dart';
 import '../../widgets/section.dart';
 import '../../widgets/team_crest.dart';
+import '../player/player_detail_screen.dart';
 import '../team/team_detail_screen.dart';
 
-/// 홈: 주요 경기(진행 중 or 다음 경기) / 다가오는 경기 / 최근 결과 / 순위 TOP 5
+/// 홈: 주요 경기(진행 중 or 다음 경기) / 다가오는 경기 / 득점 TOP / 최근 결과 / 순위 TOP 5
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -25,6 +29,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final _service = FootballService();
   late Future<List<Match>> _matches;
   late Future<List<Standing>> _standings;
+  late Future<List<PlayerStat>> _scorers;
 
   @override
   void initState() {
@@ -38,15 +43,16 @@ class _HomeScreenState extends State<HomeScreen> {
       from: now.subtract(const Duration(days: 7)),
       to: now.add(const Duration(days: 7)),
     );
-    // 경기 목록이 실패하면 순위 섹션이 그려지지 않아 에러를 받을 곳이 없음 → 미리 처리됨으로 표시
+    // 경기 목록이 실패하면 아래 섹션이 그려지지 않아 에러를 받을 곳이 없음 → 미리 처리됨으로 표시
     _standings = _service.getStandings()..ignore();
+    _scorers = _service.getScorers(limit: 10)..ignore();
   }
 
   Future<void> _refresh() async {
     setState(_load);
     // 에러는 각 섹션이 화면에 보여주므로 여기서는 끝나기만 기다림
     try {
-      await Future.wait([_matches, _standings]);
+      await Future.wait([_matches, _standings, _scorers]);
     } catch (_) {}
   }
 
@@ -114,7 +120,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   const CardList(children: [EmptyView('예정된 경기가 없습니다')])
                 else
                   SizedBox(
-                    height: 168,
+                    height: 172,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -123,6 +129,50 @@ class _HomeScreenState extends State<HomeScreen> {
                       itemBuilder: (_, i) => MatchCard(upcoming[i]),
                     ),
                   ),
+                SectionHeader(
+                  '득점 TOP',
+                  actionLabel: '랭킹',
+                  onAction: () => mainTab.value = MainTabs.players,
+                ),
+                AsyncView<List<PlayerStat>>(
+                  future: _scorers,
+                  compact: true,
+                  builder: (context, stats) => stats.isEmpty
+                      ? const CardList(children: [EmptyView('기록이 없습니다')])
+                      : SizedBox(
+                          height: 140 * 1.42,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            itemCount: stats.length.clamp(0, 10),
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(width: 10),
+                            itemBuilder: (context, i) {
+                              final s = stats[i];
+                              return PlayerCard(
+                                width: 140,
+                                name: s.player.name,
+                                position: positionLabel(s.player.position),
+                                team: s.team,
+                                dateOfBirth: s.player.dateOfBirth,
+                                headline: '${s.goals}',
+                                headlineLabel: 'GOALS',
+                                tier: tierForRank(i + 1),
+                                badge: RankBadge(i + 1),
+                                stats: [
+                                  ('APP', '${s.playedMatches}'),
+                                  ('GL', '${s.goals}'),
+                                  ('AST', '${s.assists}'),
+                                ],
+                                onTap: () => PlayerDetailScreen.open(
+                                  context,
+                                  s.player.id,
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                ),
                 const SectionHeader('최근 결과'),
                 if (recent.isEmpty)
                   const CardList(children: [EmptyView('최근 경기가 없습니다')])
@@ -153,7 +203,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-/// 상단 보라 헤더 + 주요 경기
+/// 상단 히어로: 로고 + 주요 경기
 class _HomeHeader extends StatelessWidget {
   const _HomeHeader({this.featured});
 
@@ -166,42 +216,41 @@ class _HomeHeader extends StatelessWidget {
     return Container(
       decoration: const BoxDecoration(
         gradient: AppColors.headerGradient,
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+        border: Border(bottom: BorderSide(color: AppColors.accent, width: 2)),
       ),
-      padding: EdgeInsets.fromLTRB(20, top + 16, 20, 24),
+      padding: EdgeInsets.fromLTRB(20, top + 16, 20, 22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.sports_soccer,
-                color: AppColors.accent,
-                size: 26,
-              ),
-              const SizedBox(width: 8),
-              const Text(
-                'MatchUp',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 24,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -0.5,
+              Container(
+                padding: const EdgeInsets.all(5),
+                decoration: ShapeDecoration(
+                  color: AppColors.accent,
+                  shape: gameShape(cut: 6, side: BorderSide.none),
+                ),
+                child: const Icon(
+                  Icons.sports_soccer,
+                  color: AppColors.background,
+                  size: 20,
                 ),
               ),
+              const SizedBox(width: 10),
+              Text('MATCHUP', style: AppText.hud(24)),
               const Spacer(),
               Text(
                 formatMatchDate(DateTime.now()),
-                style: const TextStyle(color: Colors.white70, fontSize: 13),
+                style: const TextStyle(color: AppColors.muted, fontSize: 13),
               ),
             ],
           ),
-          const SizedBox(height: 4),
-          const Text(
-            'Premier League',
-            style: TextStyle(color: Colors.white60, fontSize: 13),
+          const SizedBox(height: 6),
+          Text(
+            'PREMIER LEAGUE',
+            style: AppText.caps.copyWith(color: AppColors.accent),
           ),
-          if (f != null) ...[const SizedBox(height: 20), _FeaturedMatch(f)],
+          if (f != null) ...[const SizedBox(height: 18), _FeaturedMatch(f)],
         ],
       ),
     );
@@ -220,22 +269,17 @@ class _FeaturedMatch extends StatelessWidget {
         onTap: () => TeamDetailScreen.open(context, t.id),
         child: Column(
           children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-              ),
-              child: TeamCrest(t, size: 44),
-            ),
+            SizedBox(height: 76, child: Center(child: TeamCrest(t, size: 68))),
             const SizedBox(height: 8),
             Text(
-              t.shortName,
+              t.shortName.toUpperCase(),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
+                color: AppColors.ink,
+                fontWeight: FontWeight.w900,
+                fontStyle: FontStyle.italic,
+                letterSpacing: 0.5,
               ),
             ),
           ],
@@ -244,21 +288,32 @@ class _FeaturedMatch extends StatelessWidget {
     );
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 14, 12, 16),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
+      decoration: ShapeDecoration(
+        color: Colors.black.withValues(alpha: 0.35),
+        shape: gameShape(
+          cut: 16,
+          side: BorderSide(
+            color: (isLive ? AppColors.live : AppColors.accent).withValues(
+              alpha: 0.6,
+            ),
+          ),
+        ),
       ),
       child: Column(
         children: [
-          Text(
-            isLive ? '지금 진행 중' : '다음 경기',
-            style: TextStyle(
-              color: isLive ? AppColors.accent : Colors.white70,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-            ),
+          Row(
+            children: [
+              Text(
+                isLive ? '● LIVE' : 'NEXT MATCH',
+                style: AppText.caps.copyWith(
+                  color: isLive ? AppColors.live : AppColors.accent,
+                ),
+              ),
+              const Spacer(),
+              if (match.matchday != null)
+                Text('MATCHDAY ${match.matchday}', style: AppText.caps),
+            ],
           ),
           const SizedBox(height: 12),
           Row(
@@ -268,22 +323,23 @@ class _FeaturedMatch extends StatelessWidget {
                 children: [
                   Text(
                     isLive
-                        ? '${match.homeScore ?? 0} - ${match.awayScore ?? 0}'
-                        : formatMatchTime(match.utcDate),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 30,
-                      fontWeight: FontWeight.w900,
+                        ? '${match.homeScore ?? 0} : ${match.awayScore ?? 0}'
+                        : 'VS',
+                    style: AppText.hud(
+                      isLive ? 34 : 30,
+                      color: isLive ? AppColors.ink : AppColors.accent,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 8),
                   isLive
                       ? MatchStatusBadge(match, onDark: true)
                       : Text(
-                          formatMatchDate(match.utcDate),
+                          '${formatMatchDate(match.utcDate)}\n${formatMatchTime(match.utcDate)}',
+                          textAlign: TextAlign.center,
                           style: const TextStyle(
-                            color: Colors.white60,
+                            color: AppColors.muted,
                             fontSize: 12,
+                            height: 1.4,
                           ),
                         ),
                 ],
@@ -303,30 +359,26 @@ class _MiniStandings extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const head = TextStyle(
-      color: AppColors.muted,
-      fontSize: 12,
-      fontWeight: FontWeight.w600,
-    );
+    const head = AppText.caps;
     return CardList(
       children: [
         const Padding(
           padding: EdgeInsets.fromLTRB(16, 12, 16, 8),
           child: Row(
             children: [
-              SizedBox(width: 28, child: Text('#', style: head)),
-              Expanded(child: Text('팀', style: head)),
+              SizedBox(width: 30, child: Text('#', style: head)),
+              Expanded(child: Text('TEAM', style: head)),
               SizedBox(
                 width: 40,
-                child: Text('경기', style: head, textAlign: TextAlign.center),
+                child: Text('P', style: head, textAlign: TextAlign.center),
               ),
               SizedBox(
                 width: 44,
-                child: Text('득실', style: head, textAlign: TextAlign.center),
+                child: Text('GD', style: head, textAlign: TextAlign.center),
               ),
               SizedBox(
                 width: 40,
-                child: Text('승점', style: head, textAlign: TextAlign.center),
+                child: Text('PTS', style: head, textAlign: TextAlign.center),
               ),
             ],
           ),
@@ -335,23 +387,28 @@ class _MiniStandings extends StatelessWidget {
           InkWell(
             onTap: () => TeamDetailScreen.open(context, s.team.id),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
               child: Row(
                 children: [
                   SizedBox(
-                    width: 28,
+                    width: 30,
                     child: Text(
                       '${s.position}',
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+                      style: AppText.hud(
+                        16,
+                        color: s.position <= 4
+                            ? AppColors.accent
+                            : AppColors.muted,
+                      ),
                     ),
                   ),
-                  TeamCrest(s.team, size: 24),
+                  TeamCrest(s.team, size: 26),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       s.team.shortName,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
+                      style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
                   SizedBox(
@@ -359,6 +416,7 @@ class _MiniStandings extends StatelessWidget {
                     child: Text(
                       '${s.playedGames}',
                       textAlign: TextAlign.center,
+                      style: const TextStyle(color: AppColors.muted),
                     ),
                   ),
                   SizedBox(
@@ -366,6 +424,7 @@ class _MiniStandings extends StatelessWidget {
                     child: Text(
                       '${s.goalDifference > 0 ? '+' : ''}${s.goalDifference}',
                       textAlign: TextAlign.center,
+                      style: const TextStyle(color: AppColors.muted),
                     ),
                   ),
                   SizedBox(
@@ -373,10 +432,7 @@ class _MiniStandings extends StatelessWidget {
                     child: Text(
                       '${s.points}',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.purple,
-                      ),
+                      style: AppText.hud(17, color: AppColors.accent),
                     ),
                   ),
                 ],

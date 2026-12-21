@@ -5,3 +5,6 @@
 
 node_modules/
 npm-debug.log*
+
+# 선수 사진 URL 캐시
+.cache/

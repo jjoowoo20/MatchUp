@@ -78,9 +78,12 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: Container(
                         width: 76,
                         height: 76,
-                        decoration: const BoxDecoration(
+                        decoration: ShapeDecoration(
                           gradient: AppColors.headerGradient,
-                          shape: BoxShape.circle,
+                          shape: gameShape(
+                            cut: 18,
+                            side: const BorderSide(color: AppColors.accent),
+                          ),
                         ),
                         child: const Icon(
                           Icons.sports_soccer,
@@ -91,13 +94,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'MatchUp',
+                      'MATCHUP',
                       textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.headlineMedium
-                          ?.copyWith(
-                            fontWeight: FontWeight.w900,
-                            color: AppColors.purple,
-                          ),
+                      style: AppText.hud(30, color: AppColors.accent),
                     ),
                     const SizedBox(height: 6),
                     const Text(

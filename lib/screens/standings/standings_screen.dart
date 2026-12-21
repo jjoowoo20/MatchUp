@@ -89,9 +89,9 @@ class _Row extends StatelessWidget {
     final s = this.s;
     final header = s == null;
     final base = TextStyle(
-      fontSize: header ? 12 : 14,
+      fontSize: header ? 11 : 14,
       color: header ? AppColors.muted : AppColors.ink,
-      fontWeight: header ? FontWeight.w600 : FontWeight.w400,
+      fontWeight: header ? FontWeight.w800 : FontWeight.w500,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
     Widget num(String t, {double w = 30, TextStyle? style}) => SizedBox(
@@ -116,17 +116,19 @@ class _Row extends StatelessWidget {
           num(
             header ? '#' : '${s.position}',
             w: 30,
-            style: base.copyWith(fontWeight: header ? null : FontWeight.w700),
+            style: header
+                ? base
+                : AppText.hud(15, color: zone ?? AppColors.muted),
           ),
           if (!header) ...[
-            TeamCrest(s.team, size: 22),
+            TeamCrest(s.team, size: 26),
             const SizedBox(width: 8),
           ],
           Expanded(
             child: Text(
               header ? '팀' : s.team.shortName,
               overflow: TextOverflow.ellipsis,
-              style: base.copyWith(fontWeight: header ? null : FontWeight.w600),
+              style: base.copyWith(fontWeight: header ? null : FontWeight.w800),
             ),
           ),
           num(header ? '경기' : '${s.playedGames}'),
@@ -142,12 +144,7 @@ class _Row extends StatelessWidget {
           num(
             header ? '승점' : '${s.points}',
             w: 40,
-            style: header
-                ? base
-                : base.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.purple,
-                  ),
+            style: header ? base : AppText.hud(16, color: AppColors.accent),
           ),
           const SizedBox(width: 6),
         ],
@@ -168,9 +165,9 @@ class _Legend extends StatelessWidget {
       Container(
         width: 10,
         height: 10,
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: color,
-          borderRadius: BorderRadius.circular(3),
+          shape: gameShape(cut: 3, side: BorderSide.none),
         ),
       ),
       const SizedBox(width: 6),

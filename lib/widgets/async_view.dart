@@ -79,14 +79,19 @@ class MessageView extends StatelessWidget {
             Container(
               width: compact ? 48 : 72,
               height: compact ? 48 : 72,
-              decoration: BoxDecoration(
-                color: AppColors.purple.withValues(alpha: 0.08),
-                shape: BoxShape.circle,
+              decoration: ShapeDecoration(
+                color: AppColors.accent.withValues(alpha: 0.08),
+                shape: gameShape(
+                  cut: compact ? 10 : 16,
+                  side: BorderSide(
+                    color: AppColors.accent.withValues(alpha: 0.4),
+                  ),
+                ),
               ),
               child: Icon(
                 icon,
                 size: compact ? 24 : 34,
-                color: AppColors.purple,
+                color: AppColors.accent,
               ),
             ),
             const SizedBox(height: 14),

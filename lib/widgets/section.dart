@@ -20,28 +20,52 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: padding ?? const EdgeInsets.fromLTRB(20, 24, 12, 10),
+      padding: padding ?? const EdgeInsets.fromLTRB(16, 26, 8, 10),
       child: Row(
         children: [
+          // 네온 사선 막대
+          Transform(
+            transform: Matrix4.skewX(-0.35),
+            child: Container(
+              width: 5,
+              height: 18,
+              decoration: BoxDecoration(
+                color: AppColors.accent,
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.accent.withValues(alpha: 0.6),
+                    blurRadius: 8,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
               title,
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(fontSize: 18),
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w900,
+                fontStyle: FontStyle.italic,
+                color: AppColors.ink,
+              ),
             ),
           ),
           if (actionLabel != null)
             TextButton(
               onPressed: onAction,
               style: TextButton.styleFrom(
-                foregroundColor: AppColors.muted,
+                foregroundColor: AppColors.accent,
                 visualDensity: VisualDensity.compact,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(actionLabel!),
+                  Text(
+                    actionLabel!,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
                   const Icon(Icons.chevron_right, size: 18),
                 ],
               ),
@@ -52,7 +76,7 @@ class SectionHeader extends StatelessWidget {
   }
 }
 
-/// 흰 카드 안에 항목들을 구분선으로 나열
+/// 패널 안에 항목들을 구분선으로 나열
 class CardList extends StatelessWidget {
   const CardList({
     super.key,
@@ -81,7 +105,7 @@ class CardList extends StatelessWidget {
   }
 }
 
-/// 상세 화면 상단의 보라색 그라데이션 헤더
+/// 상세 화면 상단의 다크 히어로 헤더 (아래쪽 네온 라인)
 class GradientHeader extends StatelessWidget {
   const GradientHeader({
     super.key,
@@ -98,7 +122,7 @@ class GradientHeader extends StatelessWidget {
     return Container(
       decoration: const BoxDecoration(
         gradient: AppColors.headerGradient,
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+        border: Border(bottom: BorderSide(color: AppColors.accent, width: 2)),
       ),
       padding: EdgeInsets.fromLTRB(20, top, 20, bottomPadding),
       child: DefaultTextStyle.merge(
@@ -109,7 +133,7 @@ class GradientHeader extends StatelessWidget {
   }
 }
 
-/// 흰 반투명 정보 칩 (그라데이션 헤더 위)
+/// 정보 칩 (히어로 헤더 위)
 class HeaderChip extends StatelessWidget {
   const HeaderChip(this.label, {super.key, this.icon});
   final String label;
@@ -119,15 +143,18 @@ class HeaderChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(20),
+      decoration: ShapeDecoration(
+        color: Colors.white.withValues(alpha: 0.06),
+        shape: gameShape(
+          cut: 6,
+          side: BorderSide(color: AppColors.accent.withValues(alpha: 0.35)),
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 14, color: Colors.white70),
+            Icon(icon, size: 14, color: AppColors.accent),
             const SizedBox(width: 6),
           ],
           Text(

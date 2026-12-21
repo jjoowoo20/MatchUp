@@ -15,6 +15,23 @@ class AppConfig {
     return 'http://localhost:3000/api';
   }
 
+  /// 외부 이미지(엠블럼, 선수 사진)를 우리 서버를 거쳐 받는 주소.
+  /// 웹에서 이미지 서버의 CORS 정책 때문에 깨지는 것을 막는다.
+  static String imageUrl(String url) =>
+      '$apiBaseUrl/img?url=${Uri.encodeQueryComponent(url)}';
+
+  /// 이름(+생년월일)으로 선수 얼굴 사진을 찾아주는 서버 주소. 없으면 서버가 404.
+  static String playerPhotoUrl(String name, {String? dateOfBirth}) {
+    final q = {
+      'name': name,
+      if (dateOfBirth != null && dateOfBirth.length >= 10)
+        'dob': dateOfBirth.substring(0, 10),
+    };
+    return Uri.parse(
+      '$apiBaseUrl/photos/player',
+    ).replace(queryParameters: q).toString();
+  }
+
   /// 기본 리그. 나중에 리그 선택 기능이 생기면 상태로 옮기면 됨.
   static const String defaultLeague = 'PL';
 }

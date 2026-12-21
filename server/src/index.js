@@ -4,6 +4,7 @@ import { config } from './config.js';
 import { footballRouter } from './routes/football.js';
 import { favoritesRouter } from './routes/favorites.js';
 import { authRouter } from './routes/auth.js';
+import { mediaRouter } from './routes/media.js';
 import { pool } from './db.js';
 
 const app = express();
@@ -12,6 +13,7 @@ app.use(express.json());
 
 app.get('/api/health', (req, res) => res.json({ ok: true, provider: config.provider }));
 app.use('/api', footballRouter);
+app.use('/api', mediaRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/favorites', favoritesRouter);
 

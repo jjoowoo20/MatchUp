@@ -57,6 +57,8 @@ server/                      Node.js (Express)
 | GET | `/api/teams/:id` | 구단 정보 + 선수 명단 |
 | GET | `/api/teams/:id/matches?limit=5` | 구단 최근 경기 |
 | GET | `/api/players/:id?league=PL` | 선수 상세 (기본 정보, 시즌 기록, 최근 경기, 프로필) |
+| GET | `/api/img?url=...` | 엠블럼/사진 이미지 프록시 (football-data, TheSportsDB 이미지만 허용. 웹 CORS 대응) |
+| GET | `/api/photos/player?name=...&dob=YYYY-MM-DD` | 선수 얼굴 사진 (TheSportsDB, 분당 25회 제한, `server/.cache/photos.json` 에 저장). 없으면 404 |
 | POST | `/api/auth/register` | 회원가입 `{email, password, nickname}` → `{token, user}` |
 | POST | `/api/auth/login` | 로그인 `{email, password}` → `{token, user}` |
 | GET | `/api/auth/me` | 내 정보 (토큰 확인용) 🔒 |
@@ -126,7 +128,8 @@ FOOTBALL_API_KEY=발급받은키
 - [x] 4. 경기 일정 및 순위표 (기본)
 - [x] 5. 선수·구단 상세 페이지 (기본)
 - [x] 6. 로그인 및 즐겨찾기 (이메일 회원가입/로그인, JWT)
-- [x] 7. 디자인 개선 (보라 + 라임 테마, 그라데이션 헤더, 카드 UI)
+- [x] 7. 디자인 개선 → 축구 게임풍 다크 UI (네온 라임, 사선 패널, 선수 카드)
+- [x] 8. 구단 엠블럼 + 선수 얼굴 사진 (랭킹, 명단, 상세, 즐겨찾기)
 - [ ] 리그 소식 (뉴스 소스 필요)
 
 ## 로그인 방식

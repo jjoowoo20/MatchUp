@@ -72,6 +72,7 @@ export async function getScorers(league, { limit }) {
       name: s.player.name,
       nationality: s.player.nationality ?? null,
       position: s.player.section ?? s.player.position ?? null,
+      dateOfBirth: s.player.dateOfBirth ?? null,
     },
     team: toTeam(s.team),
     goals: s.goals ?? 0,

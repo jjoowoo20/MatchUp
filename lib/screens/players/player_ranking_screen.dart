@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../core/labels.dart';
 import '../../core/theme.dart';
 import '../../models/player.dart';
 import '../../services/football_service.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/game_ui.dart';
 import '../../widgets/section.dart';
 import '../../widgets/team_crest.dart';
 import '../player/player_detail_screen.dart';
@@ -127,99 +129,30 @@ class _PodiumCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final first = rank == 1;
-    final medal = [
-      const Color(0xFFFFC107),
-      const Color(0xFFB0BEC5),
-      const Color(0xFFCD7F32),
-    ][rank - 1];
-    return GestureDetector(
-      onTap: () => PlayerDetailScreen.open(context, stat.player.id),
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 4),
-        padding: EdgeInsets.fromLTRB(8, first ? 20 : 14, 8, 14),
-        decoration: BoxDecoration(
-          gradient: first ? AppColors.headerGradient : null,
-          color: first ? null : Colors.white,
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: Column(
-          children: [
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                InitialAvatar(
-                  name: stat.player.name,
-                  colorSeed: stat.team.id,
-                  size: first ? 64 : 52,
-                ),
-                Positioned(
-                  right: -4,
-                  bottom: -4,
-                  child: CircleAvatar(
-                    radius: 11,
-                    backgroundColor: medal,
-                    child: Text(
-                      '$rank',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w900,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Text(
-              stat.player.name,
-              maxLines: 2,
-              textAlign: TextAlign.center,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontWeight: FontWeight.w700,
-                fontSize: 13,
-                color: first ? Colors.white : AppColors.ink,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                TeamCrest(stat.team, size: 14),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text(
-                    stat.team.shortName,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: first ? Colors.white70 : AppColors.muted,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              '$value',
-              style: TextStyle(
-                fontSize: first ? 30 : 24,
-                fontWeight: FontWeight.w900,
-                color: first ? AppColors.accent : AppColors.purple,
-              ),
-            ),
-            Text(
-              unit,
-              style: TextStyle(
-                fontSize: 11,
-                color: first ? Colors.white70 : AppColors.muted,
-              ),
-            ),
-          ],
-        ),
-      ),
+    return LayoutBuilder(
+      builder: (context, c) {
+        // 1위 카드는 크게, 2·3위는 조금 작게
+        final width = (c.maxWidth - 8) * (rank == 1 ? 1.0 : 0.9);
+        return Center(
+          child: PlayerCard(
+            width: width,
+            name: stat.player.name,
+            position: positionLabel(stat.player.position),
+            team: stat.team,
+            dateOfBirth: stat.player.dateOfBirth,
+            headline: '$value',
+            headlineLabel: unit == '골' ? 'GOALS' : 'ASSISTS',
+            tier: tierForRank(rank),
+            badge: RankBadge(rank),
+            stats: [
+              ('APP', '${stat.playedMatches}'),
+              ('GL', '${stat.goals}'),
+              ('AST', '${stat.assists}'),
+            ],
+            onTap: () => PlayerDetailScreen.open(context, stat.player.id),
+          ),
+        );
+      },
     );
   }
 }
@@ -239,37 +172,45 @@ class _RankTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pos = positionLabel(stat.player.position);
     return ListTile(
       onTap: () => PlayerDetailScreen.open(context, stat.player.id),
       leading: SizedBox(
-        width: 72,
+        width: 82,
         child: Row(
           children: [
             SizedBox(
-              width: 26,
+              width: 30,
               child: Text(
                 '$rank',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.muted,
-                ),
+                style: AppText.hud(17, color: AppColors.muted),
               ),
             ),
             InitialAvatar(
               name: stat.player.name,
               colorSeed: stat.team.id,
-              size: 40,
+              dateOfBirth: stat.player.dateOfBirth,
+              size: 46,
             ),
           ],
         ),
       ),
       title: Text(
         stat.player.name,
-        style: const TextStyle(fontWeight: FontWeight.w600),
+        style: const TextStyle(fontWeight: FontWeight.w800),
       ),
       subtitle: Row(
         children: [
-          TeamCrest(stat.team, size: 14),
+          Text(
+            pos,
+            style: AppText.hud(
+              12,
+              color: AppColors.position(pos),
+              weight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(width: 8),
+          TeamCrest(stat.team, size: 16),
           const SizedBox(width: 6),
           Flexible(
             child: Text(
@@ -284,11 +225,7 @@ class _RankTile extends StatelessWidget {
           children: [
             TextSpan(
               text: '$value',
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: AppColors.purple,
-              ),
+              style: AppText.hud(22, color: AppColors.accent),
             ),
             TextSpan(
               text: ' $unit',

@@ -8,6 +8,7 @@ import '../../models/player_detail.dart';
 import '../../services/favorites_service.dart';
 import '../../services/football_service.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/game_ui.dart';
 import '../../widgets/match_tile.dart';
 import '../../widgets/section.dart';
 import '../../widgets/team_crest.dart';
@@ -127,8 +128,8 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pos = positionLabel(p.position);
     final info = <(IconData, String)>[
-      (Icons.sports_soccer, positionLabel(p.position)),
       if (p.nationality != null) (Icons.flag_outlined, p.nationality!),
       if (p.dateOfBirth != null)
         (Icons.cake_outlined, '${formatApiDate(p.dateOfBirth!)} (${p.age}세)'),
@@ -138,78 +139,72 @@ class _Header extends StatelessWidget {
       if (p.profile?.birthPlace != null)
         (Icons.place_outlined, p.profile!.birthPlace!),
     ];
+    final dob = p.dateOfBirth == null ? null : formatApiDate(p.dateOfBirth!);
 
     return GradientHeader(
       child: Column(
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                padding: const EdgeInsets.all(3),
-                decoration: const BoxDecoration(
-                  color: AppColors.accent,
-                  shape: BoxShape.circle,
-                ),
-                child: InitialAvatar(
-                  name: p.name,
-                  colorSeed: p.team?.id ?? p.id,
-                  size: 96,
-                  photoUrl: p.profile?.photo,
-                ),
+              PlayerCard(
+                width: 150,
+                name: p.name,
+                position: pos,
+                team: p.team,
+                dateOfBirth: dob,
+                photoUrl: p.profile?.photo,
+                headline: p.shirtNumber == null ? null : '${p.shirtNumber}',
+                headlineLabel: p.shirtNumber == null ? null : 'NO.',
+                tier: CardTier.gold,
+                stats: [
+                  ('APP', '${p.stats?.appearances ?? '-'}'),
+                  ('GL', '${p.stats?.goals ?? '-'}'),
+                  ('AST', '${p.stats?.assists ?? '-'}'),
+                ],
               ),
-              const SizedBox(width: 18),
+              const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (p.shirtNumber != null)
-                      Text(
-                        '${p.shirtNumber}',
-                        style: const TextStyle(
-                          color: AppColors.accent,
-                          fontSize: 28,
-                          fontWeight: FontWeight.w900,
-                          height: 1,
-                        ),
-                      ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 8),
                     Text(
-                      p.name,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 24,
-                        fontWeight: FontWeight.w900,
-                        height: 1.2,
-                      ),
+                      pos,
+                      style: AppText.hud(18, color: AppColors.position(pos)),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      p.name.toUpperCase(),
+                      style: AppText.hud(24).copyWith(height: 1.15),
                     ),
                     if (p.team != null) ...[
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 12),
                       InkWell(
                         onTap: () => TeamDetailScreen.open(context, p.team!.id),
-                        borderRadius: BorderRadius.circular(20),
                         child: Container(
-                          padding: const EdgeInsets.fromLTRB(4, 4, 12, 4),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(20),
+                          padding: const EdgeInsets.fromLTRB(6, 5, 12, 5),
+                          decoration: ShapeDecoration(
+                            color: Colors.white.withValues(alpha: 0.06),
+                            shape: gameShape(
+                              cut: 6,
+                              side: BorderSide(
+                                color: AppColors.accent.withValues(alpha: 0.4),
+                              ),
+                            ),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Container(
-                                padding: const EdgeInsets.all(2),
-                                decoration: const BoxDecoration(
-                                  color: Colors.white,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: TeamCrest(p.team!, size: 20),
-                              ),
+                              TeamCrest(p.team!, size: 22),
                               const SizedBox(width: 8),
-                              Text(
-                                p.team!.shortName,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w600,
+                              Flexible(
+                                child: Text(
+                                  p.team!.shortName,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
                               ),
                             ],
@@ -222,14 +217,20 @@ class _Header extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 18),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final (icon, label) in info) HeaderChip(label, icon: icon),
-            ],
-          ),
+          if (info.isNotEmpty) ...[
+            const SizedBox(height: 18),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final (icon, label) in info)
+                    HeaderChip(label, icon: icon),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -255,52 +256,28 @@ class _StatsGrid extends StatelessWidget {
         ],
       );
     }
-    final items = <(String, int?, Color)>[
-      ('출전', s.appearances, AppColors.purple),
-      ('득점', s.goals, AppColors.accentDark),
-      ('도움', s.assists, AppColors.championsLeague),
-      ('출전 시간(분)', s.minutesPlayed, AppColors.purple),
-      ('경고', s.yellowCards, AppColors.europaLeague),
-      ('퇴장', s.redCards, AppColors.relegation),
+    // 게이지 최대값: 한 시즌(38경기) 기준 대략적인 상한
+    final items = <(String, int?, int, Color)>[
+      ('출전', s.appearances, 38, AppColors.cyan),
+      ('득점', s.goals, 30, AppColors.accent),
+      ('도움', s.assists, 20, AppColors.mf),
+      ('출전 시간(분)', s.minutesPlayed, 3420, AppColors.cyan),
+      ('경고', s.yellowCards, 12, AppColors.europaLeague),
+      ('퇴장', s.redCards, 3, AppColors.relegation),
     ].where((e) => e.$2 != null).toList();
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: GridView.count(
-        crossAxisCount: 3,
-        shrinkWrap: true,
-        padding: EdgeInsets.zero, // 상단 시스템 여백이 자동으로 붙는 것 방지
-        physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: 10,
-        crossAxisSpacing: 10,
-        childAspectRatio: 1.25,
-        children: [
-          for (final (label, value, color) in items)
-            Card(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    '$value',
-                    style: TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.w900,
-                      color: color,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    label,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.muted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-        ],
-      ),
+    return CardList(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+          child: Column(
+            children: [
+              for (final (label, value, max, color) in items)
+                StatBar(label: label, value: value!, max: max, color: color),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -338,7 +315,7 @@ class _DescriptionState extends State<_Description> {
                 Text(
                   _expanded ? '접기' : '더보기',
                   style: const TextStyle(
-                    color: AppColors.purple,
+                    color: AppColors.accent,
                     fontWeight: FontWeight.w700,
                   ),
                 ),

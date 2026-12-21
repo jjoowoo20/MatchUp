@@ -188,12 +188,12 @@ class _FavoritesListState extends State<_FavoritesList> {
                         leading: InitialAvatar(
                           name: f.name,
                           colorSeed: f.targetId,
-                          size: 40,
+                          size: 46,
                           photoUrl: f.imageUrl,
                         ),
                         title: Text(
                           f.name,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
+                          style: const TextStyle(fontWeight: FontWeight.w800),
                         ),
                         onTap: () =>
                             PlayerDetailScreen.open(context, f.targetId),
@@ -201,7 +201,7 @@ class _FavoritesListState extends State<_FavoritesList> {
                           tooltip: '즐겨찾기 해제',
                           icon: const Icon(
                             Icons.star_rounded,
-                            color: AppColors.europaLeague,
+                            color: AppColors.gold,
                           ),
                           onPressed: () => _remove(f),
                         ),
@@ -267,7 +267,7 @@ class _TeamFavoriteCard extends StatelessWidget {
                   visualDensity: VisualDensity.compact,
                   icon: const Icon(
                     Icons.star_rounded,
-                    color: AppColors.europaLeague,
+                    color: AppColors.gold,
                     size: 20,
                   ),
                   onPressed: onRemove,

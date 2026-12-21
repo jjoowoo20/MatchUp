@@ -1,12 +1,13 @@
 // API 키 없이 개발하기 위한 샘플 데이터. 숫자/선수는 전부 가짜.
 const TEAMS = [
-  { id: 1, name: 'Arsenal FC', shortName: 'Arsenal', tla: 'ARS' },
-  { id: 2, name: 'Liverpool FC', shortName: 'Liverpool', tla: 'LIV' },
-  { id: 3, name: 'Manchester City FC', shortName: 'Man City', tla: 'MCI' },
-  { id: 4, name: 'Chelsea FC', shortName: 'Chelsea', tla: 'CHE' },
-  { id: 5, name: 'Tottenham Hotspur FC', shortName: 'Tottenham', tla: 'TOT' },
-  { id: 6, name: 'Manchester United FC', shortName: 'Man United', tla: 'MUN' },
-].map((t) => ({ ...t, crest: null }));
+  { id: 1, name: 'Arsenal FC', shortName: 'Arsenal', tla: 'ARS', fd: 57 },
+  { id: 2, name: 'Liverpool FC', shortName: 'Liverpool', tla: 'LIV', fd: 64 },
+  { id: 3, name: 'Manchester City FC', shortName: 'Man City', tla: 'MCI', fd: 65 },
+  { id: 4, name: 'Chelsea FC', shortName: 'Chelsea', tla: 'CHE', fd: 61 },
+  { id: 5, name: 'Tottenham Hotspur FC', shortName: 'Tottenham', tla: 'TOT', fd: 73 },
+  { id: 6, name: 'Manchester United FC', shortName: 'Man United', tla: 'MUN', fd: 66 },
+  // 엠블럼은 football-data.org 공개 이미지 (fd = 그쪽 구단 id)
+].map(({ fd, ...t }) => ({ ...t, crest: `https://crests.football-data.org/${fd}.png` }));
 
 const POSITIONS = ['Goalkeeper', 'Defence', 'Defence', 'Midfield', 'Midfield', 'Offence', 'Offence'];
 
@@ -77,7 +78,7 @@ export async function getMatches(_league, { from, to }) {
 export async function getScorers(_league, { limit }) {
   return TEAMS.flatMap((team, ti) =>
     SQUADS[team.id].slice(5).map((p, pi) => ({
-      player: { id: p.id, name: p.name, nationality: p.nationality, position: p.position },
+      player: { id: p.id, name: p.name, nationality: p.nationality, position: p.position, dateOfBirth: p.dateOfBirth },
       team,
       goals: 12 - ti - pi * 3,
       assists: (ti * 3 + pi * 5) % 8,
