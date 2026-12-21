@@ -93,23 +93,29 @@ class _RankingList extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              // 2위 - 1위 - 3위 순으로 배치
-              for (final i in [1, 0, 2])
-                if (i < podium.length)
-                  Expanded(
-                    child: _PodiumCard(
-                      rank: i + 1,
-                      stat: podium[i],
-                      value: value(podium[i]),
-                      unit: unit,
-                    ),
-                  )
-                else
-                  const Expanded(child: SizedBox()),
-            ],
+          // 넓은 화면에서 카드가 화면보다 길어지지 않게 폭 제한
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 700),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  // 2위 - 1위 - 3위 순으로 배치
+                  for (final i in [1, 0, 2])
+                    if (i < podium.length)
+                      Expanded(
+                        child: _PodiumCard(
+                          rank: i + 1,
+                          stat: podium[i],
+                          value: value(podium[i]),
+                          unit: unit,
+                        ),
+                      )
+                    else
+                      const Expanded(child: SizedBox()),
+                ],
+              ),
+            ),
           ),
         ),
         if (rest.isNotEmpty) ...[

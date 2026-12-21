@@ -7,6 +7,7 @@ import 'screens/home/home_screen.dart';
 import 'screens/players/player_ranking_screen.dart';
 import 'screens/standings/standings_screen.dart';
 import 'core/i18n.dart';
+import 'widgets/screen_scale.dart';
 
 class MatchUpApp extends StatelessWidget {
   const MatchUpApp({super.key});
@@ -22,6 +23,7 @@ class MatchUpApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: AppTheme.dark,
         themeMode: ThemeMode.dark,
+        builder: (context, child) => ScreenScale(child: child!),
         home: const MainShell(),
       ),
     );
