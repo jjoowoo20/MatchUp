@@ -21,16 +21,21 @@ class MatchUpApp extends StatelessWidget {
   }
 }
 
-/// 하단 탭: 홈 / 일정 / 순위 / 선수 / 즐겨찾기
-class MainShell extends StatefulWidget {
-  const MainShell({super.key});
+/// 하단 탭 인덱스. 다른 화면에서 탭을 바꿀 때 사용 (예: 홈의 "전체 보기")
+final ValueNotifier<int> mainTab = ValueNotifier(0);
 
-  @override
-  State<MainShell> createState() => _MainShellState();
+class MainTabs {
+  MainTabs._();
+  static const home = 0,
+      fixtures = 1,
+      standings = 2,
+      players = 3,
+      favorites = 4;
 }
 
-class _MainShellState extends State<MainShell> {
-  int _index = 0;
+/// 하단 탭: 홈 / 일정 / 순위 / 선수 / 즐겨찾기
+class MainShell extends StatelessWidget {
+  const MainShell({super.key});
 
   static const _screens = [
     HomeScreen(),
@@ -42,39 +47,42 @@ class _MainShellState extends State<MainShell> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      // IndexedStack: 탭을 바꿔도 각 화면 상태(스크롤, 불러온 데이터)가 유지됨
-      body: IndexedStack(index: _index, children: _screens),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: '홈',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.calendar_month_outlined),
-            selectedIcon: Icon(Icons.calendar_month),
-            label: '일정',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.leaderboard_outlined),
-            selectedIcon: Icon(Icons.leaderboard),
-            label: '순위',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: '선수',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.star_outline),
-            selectedIcon: Icon(Icons.star),
-            label: '즐겨찾기',
-          ),
-        ],
+    return ValueListenableBuilder<int>(
+      valueListenable: mainTab,
+      builder: (context, index, _) => Scaffold(
+        // IndexedStack: 탭을 바꿔도 각 화면 상태(스크롤, 불러온 데이터)가 유지됨
+        body: IndexedStack(index: index, children: _screens),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: index,
+          onDestinationSelected: (i) => mainTab.value = i,
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home_rounded),
+              label: '홈',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.calendar_month_outlined),
+              selectedIcon: Icon(Icons.calendar_month),
+              label: '일정',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.leaderboard_outlined),
+              selectedIcon: Icon(Icons.leaderboard),
+              label: '순위',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.emoji_events_outlined),
+              selectedIcon: Icon(Icons.emoji_events),
+              label: '선수',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.star_outline_rounded),
+              selectedIcon: Icon(Icons.star_rounded),
+              label: '즐겨찾기',
+            ),
+          ],
+        ),
       ),
     );
   }

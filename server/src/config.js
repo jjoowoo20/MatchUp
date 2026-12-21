@@ -2,7 +2,12 @@ import 'dotenv/config';
 
 export const config = {
   port: Number(process.env.PORT ?? 3000),
-  provider: process.env.FOOTBALL_PROVIDER ?? 'mock',
+  // auto: 키가 있으면 football-data, 없으면 mock
+  provider: (() => {
+    const p = process.env.FOOTBALL_PROVIDER || 'auto';
+    if (p !== 'auto') return p;
+    return process.env.FOOTBALL_API_KEY ? 'football-data' : 'mock';
+  })(),
   apiKey: process.env.FOOTBALL_API_KEY ?? '',
   cacheTtlSeconds: Number(process.env.CACHE_TTL_SECONDS ?? 60),
   // 선수 사진/키/몸무게/소개 보강용 (football-data.org 에는 없는 정보)

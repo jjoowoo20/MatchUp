@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../core/formatters.dart';
+import '../../core/theme.dart';
 import '../../models/match.dart';
 import '../../services/football_service.dart';
 import '../../widgets/async_view.dart';
 import '../../widgets/match_tile.dart';
+import '../../widgets/section.dart';
 
 /// 경기 일정: 주 단위로 이동하며 날짜별 경기 일정 및 스코어
 class FixturesScreen extends StatefulWidget {
@@ -16,6 +18,7 @@ class FixturesScreen extends StatefulWidget {
 
 class _FixturesScreenState extends State<FixturesScreen> {
   final _service = FootballService();
+  late final DateTime _thisWeek;
   late DateTime _weekStart;
   late Future<List<Match>> _future;
 
@@ -23,7 +26,8 @@ class _FixturesScreenState extends State<FixturesScreen> {
   void initState() {
     super.initState();
     final today = DateUtils.dateOnly(DateTime.now());
-    _weekStart = today.subtract(Duration(days: today.weekday - 1)); // 월요일
+    _thisWeek = today.subtract(Duration(days: today.weekday - 1)); // 월요일
+    _weekStart = _thisWeek;
     _load();
   }
 
@@ -31,44 +35,79 @@ class _FixturesScreenState extends State<FixturesScreen> {
 
   void _load() => _future = _service.getMatches(from: _weekStart, to: _weekEnd);
 
-  void _moveWeek(int delta) => setState(() {
-    _weekStart = _weekStart.add(Duration(days: 7 * delta));
+  void _setWeek(DateTime start) => setState(() {
+    _weekStart = start;
     _load();
   });
 
   @override
   Widget build(BuildContext context) {
+    final isThisWeek = _weekStart == _thisWeek;
     return Scaffold(
-      appBar: AppBar(title: const Text('경기 일정')),
+      appBar: AppBar(
+        title: const Text('경기 일정'),
+        actions: [
+          if (!isThisWeek)
+            TextButton(
+              onPressed: () => _setWeek(_thisWeek),
+              child: const Text('이번 주'),
+            ),
+          const SizedBox(width: 8),
+        ],
+      ),
       body: Column(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              IconButton(
-                onPressed: () => _moveWeek(-1),
-                icon: const Icon(Icons.chevron_left),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: Card(
+              child: Row(
+                children: [
+                  IconButton(
+                    onPressed: () =>
+                        _setWeek(_weekStart.subtract(const Duration(days: 7))),
+                    icon: const Icon(Icons.chevron_left),
+                  ),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        Text(
+                          isThisWeek ? '이번 주' : '${_weekStart.year}년',
+                          style: const TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 12,
+                          ),
+                        ),
+                        Text(
+                          '${formatMatchDate(_weekStart)} ~ ${formatMatchDate(_weekEnd)}',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () =>
+                        _setWeek(_weekStart.add(const Duration(days: 7))),
+                    icon: const Icon(Icons.chevron_right),
+                  ),
+                ],
               ),
-              Text(
-                '${formatMatchDate(_weekStart)} ~ ${formatMatchDate(_weekEnd)}',
-              ),
-              IconButton(
-                onPressed: () => _moveWeek(1),
-                icon: const Icon(Icons.chevron_right),
-              ),
-            ],
+            ),
           ),
-          const Divider(height: 1),
           Expanded(
             child: AsyncView<List<Match>>(
               future: _future,
               onRetry: () => setState(_load),
               builder: (context, matches) {
-                if (matches.isEmpty) return const EmptyView('이번 주에는 경기가 없습니다.');
+                if (matches.isEmpty) {
+                  return const EmptyView(
+                    '이번 주에는 경기가 없습니다',
+                    icon: Icons.event_busy,
+                  );
+                }
                 final byDate = <DateTime, List<Match>>{};
-                for (final m
-                    in matches
-                      ..sort((a, b) => a.utcDate.compareTo(b.utcDate))) {
+                for (final m in [
+                  ...matches,
+                ]..sort((a, b) => a.utcDate.compareTo(b.utcDate))) {
                   byDate
                       .putIfAbsent(
                         DateUtils.dateOnly(m.utcDate.toLocal()),
@@ -76,21 +115,20 @@ class _FixturesScreenState extends State<FixturesScreen> {
                       )
                       .add(m);
                 }
+                final today = DateUtils.dateOnly(DateTime.now());
                 return ListView(
+                  padding: const EdgeInsets.only(bottom: 24),
                   children: [
                     for (final entry in byDate.entries) ...[
-                      Container(
-                        width: double.infinity,
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.surfaceContainerHighest,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 6,
-                        ),
-                        child: Text(formatMatchDate(entry.key)),
+                      SectionHeader(
+                        entry.key == today
+                            ? '오늘 · ${formatMatchDate(entry.key)}'
+                            : formatMatchDate(entry.key),
+                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
                       ),
-                      for (final m in entry.value) MatchTile(m),
+                      CardList(
+                        children: [for (final m in entry.value) MatchTile(m)],
+                      ),
                     ],
                   ],
                 );

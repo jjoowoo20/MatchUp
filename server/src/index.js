@@ -4,6 +4,7 @@ import { config } from './config.js';
 import { footballRouter } from './routes/football.js';
 import { favoritesRouter } from './routes/favorites.js';
 import { authRouter } from './routes/auth.js';
+import { pool } from './db.js';
 
 const app = express();
 app.use(cors());
@@ -26,6 +27,17 @@ app.use((err, req, res, _next) => {
   res.status(status).json({ error: isDb ? '데이터베이스 오류입니다.' : (err.message ?? '서버 오류') });
 });
 
-app.listen(config.port, () => {
-  console.log(`MatchUp server: http://localhost:${config.port} (provider: ${config.provider})`);
+app.listen(config.port, async () => {
+  console.log(`MatchUp server: http://localhost:${config.port}`);
+  console.log(
+    config.provider === 'mock'
+      ? '- 축구 데이터: 샘플(mock) - FOOTBALL_API_KEY 를 넣으면 실제 데이터로 바뀜'
+      : `- 축구 데이터: ${config.provider} (실제 데이터)`,
+  );
+  try {
+    await pool.query('SELECT 1 FROM users LIMIT 1');
+    console.log('- DB: 연결 OK (로그인/즐겨찾기 사용 가능)');
+  } catch (e) {
+    console.warn(`- DB: 연결 실패 (${e.code ?? e.message}) - 로그인/즐겨찾기 안 됨. .env 의 DB 설정 확인 후 npm run db:init`);
+  }
 });

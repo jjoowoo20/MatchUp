@@ -79,10 +79,11 @@ npm run dev               # http://localhost:3000
 ```
 
 ### 2. DB (로그인/즐겨찾기 쓸 때)
+`server/.env` 의 `DB_PASSWORD` 를 채운 뒤:
 ```bash
-mysql -u root -p < server/db/schema.sql
+cd server
+npm run db:init           # matchup DB 와 테이블 생성 (여러 번 실행해도 안전)
 ```
-그리고 `server/.env` 의 `DB_PASSWORD` 를 채운다.
 
 ### 3. 앱
 ```bash
@@ -105,11 +106,12 @@ flutter run
 
 ## 실제 축구 API 연결
 
-`server/.env` 에서
+1. https://www.football-data.org/client/register 에서 무료 가입 → 이메일로 키가 옴
+2. `server/.env` 에 붙여넣기만 하면 된다 (`FOOTBALL_PROVIDER=auto` 라서 키가 있으면 자동으로 실제 데이터 사용)
 ```
-FOOTBALL_PROVIDER=football-data
 FOOTBALL_API_KEY=발급받은키
 ```
+3. 서버 재시작 후 `http://localhost:3000/api/health` 에서 `"provider":"football-data"` 확인
 다른 API를 쓰려면 `server/src/providers/` 에 같은 함수(`getStandings`, `getMatches`, `getScorers`, `getTeam`, `getTeamMatches`)를 가진 파일을 만들고 `providers/index.js` 에 등록하면 된다.
 
 ## 리그 추가
@@ -124,7 +126,7 @@ FOOTBALL_API_KEY=발급받은키
 - [x] 4. 경기 일정 및 순위표 (기본)
 - [x] 5. 선수·구단 상세 페이지 (기본)
 - [x] 6. 로그인 및 즐겨찾기 (이메일 회원가입/로그인, JWT)
-- [ ] 7. 디자인 개선
+- [x] 7. 디자인 개선 (보라 + 라임 테마, 그라데이션 헤더, 카드 UI)
 - [ ] 리그 소식 (뉴스 소스 필요)
 
 ## 로그인 방식

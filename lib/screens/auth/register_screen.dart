@@ -52,11 +52,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    InputDecoration deco(String label, [String? helper]) => InputDecoration(
-      labelText: label,
-      helperText: helper,
-      border: const OutlineInputBorder(),
-    );
+    InputDecoration deco(String label, [String? helper]) =>
+        InputDecoration(labelText: label, helperText: helper);
 
     return Scaffold(
       appBar: AppBar(title: const Text('회원가입')),

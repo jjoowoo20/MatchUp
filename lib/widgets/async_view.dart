@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../core/theme.dart';
+
 /// Future 결과에 따라 로딩 / 에러(다시 시도) / 데이터 화면을 보여주는 공통 위젯
 class AsyncView<T> extends StatelessWidget {
   const AsyncView({
@@ -7,11 +9,15 @@ class AsyncView<T> extends StatelessWidget {
     required this.future,
     required this.builder,
     this.onRetry,
+    this.compact = false,
   });
 
   final Future<T> future;
   final Widget Function(BuildContext context, T data) builder;
   final VoidCallback? onRetry;
+
+  /// 화면 일부(섹션)에 쓸 때 true: 작게 표시
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -19,28 +25,21 @@ class AsyncView<T> extends StatelessWidget {
       future: future,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator());
+          return Padding(
+            padding: EdgeInsets.all(compact ? 24 : 0),
+            child: const Center(
+              child: CircularProgressIndicator(strokeWidth: 3),
+            ),
+          );
         }
         if (snapshot.hasError) {
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.error_outline, size: 40),
-                  const SizedBox(height: 12),
-                  Text('${snapshot.error}', textAlign: TextAlign.center),
-                  if (onRetry != null) ...[
-                    const SizedBox(height: 12),
-                    FilledButton(
-                      onPressed: onRetry,
-                      child: const Text('다시 시도'),
-                    ),
-                  ],
-                ],
-              ),
-            ),
+          return MessageView(
+            icon: Icons.wifi_off_rounded,
+            title: '불러오지 못했어요',
+            message: '${snapshot.error}',
+            actionLabel: onRetry == null ? null : '다시 시도',
+            onAction: onRetry,
+            compact: compact,
           );
         }
         return builder(context, snapshot.data as T);
@@ -49,15 +48,86 @@ class AsyncView<T> extends StatelessWidget {
   }
 }
 
-class EmptyView extends StatelessWidget {
-  const EmptyView(this.message, {super.key});
-  final String message;
+/// 빈 화면 / 에러 / 안내 공통
+class MessageView extends StatelessWidget {
+  const MessageView({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.message,
+    this.actionLabel,
+    this.onAction,
+    this.compact = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? message;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+  final bool compact;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(24),
-      child: Text(message, textAlign: TextAlign.center),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: Padding(
+        padding: EdgeInsets.all(compact ? 20 : 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: compact ? 48 : 72,
+              height: compact ? 48 : 72,
+              decoration: BoxDecoration(
+                color: AppColors.purple.withValues(alpha: 0.08),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                icon,
+                size: compact ? 24 : 34,
+                color: AppColors.purple,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              title,
+              style: theme.textTheme.titleMedium,
+              textAlign: TextAlign.center,
+            ),
+            if (message != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                message!,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: AppColors.muted,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
+            if (actionLabel != null) ...[
+              const SizedBox(height: 18),
+              SizedBox(
+                width: 220,
+                child: FilledButton(
+                  onPressed: onAction,
+                  child: Text(actionLabel!),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class EmptyView extends StatelessWidget {
+  const EmptyView(this.message, {super.key, this.icon = Icons.sports_soccer});
+  final String message;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) =>
+      MessageView(icon: icon, title: message, compact: true);
 }
