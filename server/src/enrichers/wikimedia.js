@@ -1,13 +1,10 @@
 // Wikidata / Wikimedia Commons - TheSportsDB 에 없는 선수 사진 보충용 (키 필요 없음, 자유 라이선스 사진)
 // 동명이인 방지: 생년월일이 같은 축구선수 중에서 이름이 겹치는 사람만 사용한다.
 import { createRateLimiter } from '../rateLimit.js';
+import { sameName } from './names.js';
 
 const USER_AGENT = 'FootballInfoApp/1.0 (student project)';
 const schedule = createRateLimiter(30);
-
-const LETTERS = { ø: 'o', đ: 'd', ð: 'd', ł: 'l', ı: 'i', ß: 'ss', æ: 'ae', œ: 'oe' };
-const words = (n) => (n ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-  .replace(/[øđðłıßæœ]/g, (c) => LETTERS[c]).split(/[^a-z]+/).filter((w) => w.length > 1);
 
 /** 사진 URL. 없으면 null, 네트워크 오류면 undefined(캐시하지 말 것) */
 export async function findWikimediaPhoto({ name, dateOfBirth }) {
@@ -25,15 +22,10 @@ export async function findWikimediaPhoto({ name, dateOfBirth }) {
       },
     ));
     if (!res.ok) throw new Error(`Wikidata ${res.status}`);
-    const mine = words(name);
-    const wanted = new Set(mine);
     let best = null;
     let bestScore = 0;
     for (const row of (await res.json()).results.bindings) {
-      const theirs = words(row.label.value);
-      // 이름만 같은 다른 사람을 막기 위해 성이 같거나, 등록된 이름이 통째로 들어 있을 때만
-      if (!theirs.includes(mine.at(-1)) && !theirs.every((w) => wanted.has(w))) continue;
-      const score = theirs.filter((w) => wanted.has(w)).length;
+      const score = sameName(name, row.label.value);
       if (score > bestScore) {
         bestScore = score;
         best = row.img.value;

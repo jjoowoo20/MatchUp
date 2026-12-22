@@ -1,5 +1,7 @@
+import 'career.dart';
 import 'match.dart';
 import 'team.dart';
+import '../core/i18n.dart';
 import '../core/names_ko.dart';
 
 class PlayerDetail {
@@ -14,6 +16,12 @@ class PlayerDetail {
     this.team,
     this.stats,
     this.profile,
+    this.contractUntil,
+    this.competitions = const [],
+    this.career = const [],
+    this.national = const [],
+    this.awards = const [],
+    this.upcomingMatches = const [],
   });
 
   final int id;
@@ -24,7 +32,13 @@ class PlayerDetail {
   final int? shirtNumber;
   final Team? team;
   final PlayerSeasonStats? stats; // 기록을 못 구하면 null
-  final PlayerProfile? profile; // TheSportsDB 보강 정보, 없으면 null
+  final PlayerProfile? profile; // 위키데이터/TheSportsDB 보강 정보, 없으면 null
+  final String? contractUntil; // "2029-06"
+  final List<CompetitionStat> competitions; // 대회별 이번 시즌 기록
+  final List<CareerSpell> career; // 클럽 경력 (오래된 순)
+  final List<CareerSpell> national; // 대표팀 경력
+  final List<Award> awards;
+  final List<Match> upcomingMatches;
   final List<Match> recentMatches;
 
   /// 화면에 보일 이름 (한국어 모드면 한글)
@@ -57,10 +71,21 @@ class PlayerDetail {
     profile: json['profile'] == null
         ? null
         : PlayerProfile.fromJson(json['profile'] as Map<String, dynamic>),
-    recentMatches: (json['recentMatches'] as List? ?? [])
-        .map((m) => Match.fromJson(m as Map<String, dynamic>))
-        .toList(),
+    recentMatches: _list(json['recentMatches'], Match.fromJson),
+    contractUntil: json['contractUntil'] as String?,
+    competitions: _list(json['competitions'], CompetitionStat.fromJson),
+    career: _list(json['career'], CareerSpell.fromJson),
+    national: _list(json['national'], CareerSpell.fromJson),
+    awards: _list(json['awards'], Award.fromJson),
+    upcomingMatches: _list(json['upcomingMatches'], Match.fromJson),
   );
+
+  static List<T> _list<T>(
+    Object? json,
+    T Function(Map<String, dynamic>) convert,
+  ) => [
+    for (final e in json as List? ?? []) convert(e as Map<String, dynamic>),
+  ];
 }
 
 /// 이번 시즌 기록 (API 플랜에 따라 일부 항목은 null)
@@ -99,6 +124,8 @@ class PlayerProfile {
     this.weight,
     this.birthPlace,
     this.description,
+    this.foot,
+    this.signing,
     this.source,
   });
 
@@ -107,14 +134,24 @@ class PlayerProfile {
   final String? weight;
   final String? birthPlace;
   final String? description;
+  final String? foot; // Left | Right | Both
+  final String? signing; // 이적료
   final String? source;
 
   factory PlayerProfile.fromJson(Map<String, dynamic> json) => PlayerProfile(
     photo: json['photo'] as String?,
     height: json['height'] as String?,
     weight: json['weight'] as String?,
-    birthPlace: json['birthPlace'] as String?,
-    description: json['description'] as String?,
+    birthPlace: _pick(json, 'birthPlace'),
+    description: _pick(json, 'description'),
+    foot: json['foot'] as String?,
+    signing: json['signing'] as String?,
     source: json['source'] as String?,
   );
+
+  /// 한국어 모드면 한글 값(…Ko)을 먼저
+  static String? _pick(Map<String, dynamic> json, String key) {
+    final en = json[key] as String?;
+    return I18n.isEn ? en : (json['${key}Ko'] as String?) ?? en;
+  }
 }

@@ -104,6 +104,8 @@ export async function findPlayerProfile({ name, dateOfBirth }) {
     weight: orNull(detail.strWeight),
     birthPlace: orNull(detail.strBirthLocation),
     description: orNull(detail.strDescriptionEN),
+    foot: orNull(detail.strSide), // Left | Right | Both
+    signing: orNull(detail.strSigning), // 이적료 (예: €180m)
     source: 'TheSportsDB',
   };
 }

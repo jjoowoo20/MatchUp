@@ -2,6 +2,8 @@
 import { Router } from 'express';
 import { findPlayerPhoto } from '../enrichers/theSportsDb.js';
 import { findWikimediaPhoto } from '../enrichers/wikimedia.js';
+import { knownPlayer, photoKey } from '../playerIndex.js';
+import { readImage, writeImage } from '../imageCache.js';
 import { getCachedPhoto, setCachedPhoto } from '../photoCache.js';
 import { config } from '../config.js';
 
@@ -15,14 +17,35 @@ const isAllowed = (u) => u.protocol === 'https:' && ALLOWED_HOSTS.some((re) => r
 const MAX = 400;
 const images = new Map();
 
-async function fetchImage(url) {
-  const hit = images.get(url);
-  if (hit) {
-    images.delete(url);
-    images.set(url, hit);
-    return hit;
+function remember(url, img) {
+  images.delete(url);
+  images.set(url, img);
+  if (images.size > MAX) images.delete(images.keys().next().value);
+  return img;
+}
+
+// 명단을 열면 사진 수십 장을 한꺼번에 받으므로, 이미지 서버에 부담을 주지 않게 동시에 4개까지만
+let active = 0;
+const waiting = [];
+async function download(url) {
+  if (active >= 4) await new Promise((r) => waiting.push(r));
+  else active++;
+  try {
+    const options = { headers: { 'User-Agent': 'FootballInfoApp/1.0 (student project)' }, signal: AbortSignal.timeout(15_000) };
+    const res = await fetch(url, options);
+    if (res.status !== 429) return res;
+    await new Promise((r) => setTimeout(r, 2000));
+    return await fetch(url, { ...options, signal: AbortSignal.timeout(15_000) });
+  } finally {
+    const next = waiting.shift();
+    if (next) next(); else active--;
   }
-  const res = await fetch(url, { headers: { 'User-Agent': 'FootballInfoApp/1.0 (student project)' } });
+}
+
+async function fetchImage(url) {
+  const hit = images.get(url) ?? await readImage(url);
+  if (hit) return remember(url, hit);
+  const res = await download(url);
   if (!res.ok || !isAllowed(new URL(res.url))) {
     const err = new Error(`이미지를 가져오지 못했습니다 (${res.status})`);
     err.status = 502;
@@ -35,9 +58,8 @@ async function fetchImage(url) {
     throw err;
   }
   const img = { type, body: Buffer.from(await res.arrayBuffer()) };
-  images.set(url, img);
-  if (images.size > MAX) images.delete(images.keys().next().value);
-  return img;
+  writeImage(url, img);
+  return remember(url, img);
 }
 
 function sendImage(res, img, maxAge = 604800) {
@@ -73,8 +95,13 @@ async function findPhoto(player) {
 }
 
 async function lookupPhoto(name, dateOfBirth) {
-  const key = `${name.toLowerCase()}|${dateOfBirth ?? ''}`;
+  const key = photoKey(name, dateOfBirth);
   const cachedUrl = getCachedPhoto(key);
+  const known = knownPlayer(name, dateOfBirth);
+  if (known?.photo) return { url: known.photo, final: true };
+  if (cachedUrl) return { url: cachedUrl, final: true };
+  // 미리 모아 둔 위키미디어 사진은 기다릴 필요 없이 바로
+  if (known?.img) return { url: known.img, final: true };
   if (cachedUrl !== undefined) return { url: cachedUrl, final: true };
   if (!pending.has(key)) {
     pending.set(key, findPhoto({ name, dateOfBirth })

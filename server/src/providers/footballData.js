@@ -2,7 +2,8 @@
 // 문서: https://www.football-data.org/documentation/api
 import { cached } from '../cache.js';
 import { config, LEAGUES } from '../config.js';
-import { createWindowLimiter } from '../rateLimit.js';
+import { createDiskCache } from '../diskCache.js';
+import { createWindowLimiter, within } from '../rateLimit.js';
 
 const BASE_URL = 'https://api.football-data.org/v4';
 
@@ -85,9 +86,51 @@ const seasonMatches = (league) => cached(`fd:season:${league}`, 45, async () => 
   return data.matches.filter((m) => m.homeTeam?.id && m.awayTeam?.id).map(toMatch);
 }, { staleSeconds: 600 });
 
-/** 서버를 켤 때 리그별 경기를 미리 받아 둔다 */
+const toPlayer = (p) => ({
+  id: p.id,
+  name: p.name,
+  position: p.position ?? p.section ?? null,
+  nationality: p.nationality ?? null,
+  dateOfBirth: p.dateOfBirth ?? null,
+});
+
+// 선수 → 기본 정보 + 소속 구단. /persons 는 국가대표 선수의 소속을 대표팀으로 주기도 해서 구단 명단을 기준으로 한다
+// (잘 안 바뀌므로 디스크에 저장해서, 서버를 다시 켤 때 호출 한도를 쓰지 않는다)
+const squadDisk = createDiskCache('rosters');
+const DAY = 24 * 3600;
+const squads = (league) => cached(`fd:squads:${league}`, DAY / 2, async () => {
+  let rows = squadDisk.get(league, DAY * 1000);
+  if (!rows) {
+    const { teams } = await request(`/competitions/${league}/teams`);
+    rows = teams.map((t) => ({ team: toTeam(t), players: (t.squad ?? []).map(toPlayer) }));
+    squadDisk.set(league, rows);
+  }
+  return new Map(rows.flatMap((r) => r.players.map((p) => [p.id, { ...p, team: r.team }])));
+}, { staleSeconds: DAY });
+
+async function rosterPlayer(playerId) {
+  for (const l of LEAGUES) {
+    const player = (await squads(l.code).catch(() => null))?.get(playerId);
+    if (player) return player;
+  }
+  return null;
+}
+
+/** 구단의 최근 경기(끝난 것)와 다음 경기. 지원하는 모든 리그에서 찾고, 이미 받아 둔 일정을 쓴다 */
+export async function getTeamSchedule(teamId) {
+  const all = (await Promise.all(LEAGUES.map((l) => seasonMatches(l.code).catch(() => []))))
+    .flat().filter((m) => m.homeTeam.id === teamId || m.awayTeam.id === teamId)
+    .sort((a, b) => a.utcDate.localeCompare(b.utcDate));
+  const now = new Date().toISOString();
+  return {
+    recent: all.filter((m) => m.status === 'FINISHED').slice(-5).reverse(),
+    upcoming: all.filter((m) => m.utcDate > now).slice(0, 3),
+  };
+}
+
+/** 서버를 켤 때 리그별 경기와 명단을 미리 받아 둔다 */
 export async function warmUp() {
-  for (const l of LEAGUES) await seasonMatches(l.code).catch((e) => console.warn('[football-data]', e.message));
+  for (const load of [seasonMatches, squads]) for (const l of LEAGUES) await load(l.code).catch((e) => console.warn('[football-data]', e.message));
 }
 
 export async function getScorers(league, { limit }) {
@@ -130,39 +173,19 @@ export async function getTeamMatches(teamId, { limit }) {
   return data.matches.map(toMatch).sort((a, b) => b.utcDate.localeCompare(a.utcDate));
 }
 
-export async function getPlayer(playerId, { league }) {
-  const p = await request(`/persons/${playerId}`);
-
-  // 시즌 기록(aggregations) + 최근 경기. 플랜에 따라 막혀 있을 수 있어서 실패해도 기본 정보는 보여준다.
-  let stats = null;
-  let recentMatches = [];
-  try {
-    const data = await request(`/persons/${playerId}/matches?competitions=${league}&limit=5`);
-    const a = data.aggregations;
-    if (a) {
-      stats = {
-        appearances: a.matchesOnPitch ?? 0,
-        goals: a.goals ?? 0,
-        assists: a.assists ?? 0,
-        minutesPlayed: a.minutesPlayed ?? null,
-        yellowCards: a.yellowCards ?? null,
-        redCards: (a.redCards ?? 0) + (a.yellowRedCards ?? 0),
-      };
-    }
-    recentMatches = (data.matches ?? []).map(toMatch);
-  } catch (e) {
-    console.warn(`[football-data] persons/${playerId}/matches 실패: ${e.message}`);
-  }
-
+export async function getPlayer(playerId) {
+  const known = await rosterPlayer(Number(playerId));
+  // 등번호, 계약 기간은 여기에만 있다. 호출 한도(분당 10회) 때문에 늦으면 명단 정보로 먼저 보여준다
+  const load = cached(`fd:person:${playerId}`, DAY, () => request(`/persons/${playerId}`));
+  const p = known ? await within(load, 2500) : await load;
+  const team = known?.team ?? (p.currentTeam ? toTeam(p.currentTeam) : null);
   return {
-    id: p.id,
-    name: p.name,
-    position: p.position ?? p.section ?? null,
-    nationality: p.nationality ?? null,
-    dateOfBirth: p.dateOfBirth ?? null,
-    shirtNumber: p.shirtNumber ?? null,
-    team: p.currentTeam ? toTeam(p.currentTeam) : null,
-    stats,
-    recentMatches,
+    ...toPlayer(p ?? known),
+    position: p?.position ?? known?.position ?? p?.section ?? null,
+    shirtNumber: p?.currentTeam?.id === team?.id ? p?.shirtNumber ?? null : null,
+    team,
+    contractUntil: p?.currentTeam?.id === team?.id ? p?.currentTeam?.contract?.until ?? null : null,
+    stats: null, // 무료 플랜은 선수별 기록이 없어서 득점 랭킹에서 찾는다 (routes/football.js)
+    recentMatches: [],
   };
 }

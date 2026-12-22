@@ -45,3 +45,12 @@ export function createWindowLimiter(perMinute, windowMs = 60_000) {
     return chain;
   };
 }
+
+/** ms 안에 안 끝나면 null. 일은 뒤에서 계속되고 캐시에 남아서, 다음에 열면 나온다 */
+export function within(promise, ms) {
+  let timer;
+  return Promise.race([
+    promise.catch((e) => { console.warn('[늦거나 실패]', e.message); return null; }),
+    new Promise((r) => { timer = setTimeout(() => r(null), ms); }),
+  ]).finally(() => clearTimeout(timer));
+}

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/countries_ko.dart';
 import '../../core/formatters.dart';
 import '../../core/labels.dart';
 import '../../core/theme.dart';
@@ -16,8 +17,9 @@ import '../auth/require_login.dart';
 import '../team/team_detail_screen.dart';
 import '../../core/i18n.dart';
 import '../../core/league.dart';
+import 'player_sections.dart';
 
-/// 선수 상세: 프로필 + 시즌 기록(출전, 득점, 도움...) + 소개 + 최근 경기
+/// 선수 상세: 시즌 기록 + 클럽 경력 + 대표팀 + 프로필 + 수상 + 소개 + 다음/최근 경기
 class PlayerDetailScreen extends StatefulWidget {
   const PlayerDetailScreen({super.key, required this.playerId});
 
@@ -79,7 +81,14 @@ class _PlayerDetailScreenState extends State<PlayerDetailScreen> {
         return Scaffold(
           extendBodyBehindAppBar: p != null,
           appBar: AppBar(
-            backgroundColor: p != null ? Colors.transparent : null,
+            // 맨 위에서는 투명, 내리면 내용과 겹치지 않게 배경색
+            backgroundColor: p == null
+                ? null
+                : WidgetStateColor.resolveWith(
+                    (s) => s.contains(WidgetState.scrolledUnder)
+                        ? AppColors.background
+                        : Colors.transparent,
+                  ),
             foregroundColor: p != null ? Colors.white : null,
             actions: [
               if (p != null)
@@ -105,11 +114,47 @@ class _PlayerDetailScreenState extends State<PlayerDetailScreen> {
                   ),
                 ),
                 _StatsGrid(p.stats),
+                if (p.competitions.length > 1) ...[
+                  SectionHeader(tr('대회별 기록', 'By competition')),
+                  CompetitionTable(p.competitions),
+                ],
+                if (p.career.isNotEmpty) ...[
+                  SectionHeader(tr('클럽 경력', 'Club career')),
+                  CareerTimeline(p.career),
+                ],
+                if (p.national.isNotEmpty) ...[
+                  SectionHeader(tr('대표팀 경력', 'International career')),
+                  CareerTimeline(p.national),
+                ],
+                if (p.career.length > 1 || p.national.isNotEmpty)
+                  _Note(
+                    tr(
+                      '경력의 경기·골 수는 위키백과 기준이라 최근 경기가 빠져 있을 수 있어요 (클럽은 리그 경기만)',
+                      'Career totals come from Wikipedia (league matches only for clubs) and may lag behind',
+                    ),
+                  ),
+                if (_profileRows(p) case final rows when rows.isNotEmpty) ...[
+                  SectionHeader(tr('프로필', 'Profile')),
+                  InfoRows(rows),
+                ],
+                if (p.awards.isNotEmpty) ...[
+                  SectionHeader(tr('수상', 'Awards')),
+                  InfoRows([for (final a in p.awards) (a.year ?? '-', a.name)]),
+                ],
                 if (p.profile?.description != null) ...[
                   SectionHeader(tr('소개', 'About')),
                   _Description(p.profile!.description!),
                 ],
-                SectionHeader(tr('최근 경기', 'Recent matches')),
+                if (p.upcomingMatches.isNotEmpty) ...[
+                  SectionHeader(tr('소속팀 다음 경기', 'Upcoming team matches')),
+                  CardList(
+                    children: [
+                      for (final m in p.upcomingMatches)
+                        MatchTile(m, showDate: true),
+                    ],
+                  ),
+                ],
+                SectionHeader(tr('소속팀 최근 경기', 'Recent team matches')),
                 if (p.recentMatches.isEmpty)
                   CardList(
                     children: [
@@ -124,18 +169,10 @@ class _PlayerDetailScreenState extends State<PlayerDetailScreen> {
                     ],
                   ),
                 if (p.profile?.source != null)
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text(
-                      tr(
-                        '프로필 정보 제공: ${p.profile!.source}',
-                        'Profile data: ${p.profile!.source}',
-                      ),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: AppColors.muted,
-                      ),
+                  _Note(
+                    tr(
+                      '프로필 정보 제공: ${p.profile!.source}',
+                      'Profile data: ${p.profile!.source}',
                     ),
                   ),
               ],
@@ -147,6 +184,43 @@ class _PlayerDetailScreenState extends State<PlayerDetailScreen> {
   }
 }
 
+List<(String, String)> _profileRows(PlayerDetail p) {
+  final x = p.profile;
+  final foot = switch (x?.foot) {
+    'Left' => tr('왼발', 'Left'),
+    'Right' => tr('오른발', 'Right'),
+    'Both' => tr('양발', 'Both'),
+    _ => null,
+  };
+  return [
+    if (!I18n.isEn && p.displayName != p.name) ('영문 이름', p.name),
+    if (p.position != null)
+      (tr('포지션', 'Position'), positionDetail(p.position!)),
+    if (p.shirtNumber != null) (tr('등번호', 'Shirt number'), '${p.shirtNumber}'),
+    if (foot != null) (tr('주발', 'Preferred foot'), foot),
+    if (x?.birthPlace != null) (tr('출생지', 'Birthplace'), x!.birthPlace!),
+    if (x?.weight != null) (tr('몸무게', 'Weight'), x!.weight!),
+    if (p.contractUntil != null)
+      (tr('계약 만료', 'Contract until'), p.contractUntil!.replaceAll('-', '.')),
+    if (x?.signing != null) (tr('이적료', 'Transfer fee'), x!.signing!),
+  ];
+}
+
+class _Note extends StatelessWidget {
+  const _Note(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+    child: Text(
+      text,
+      textAlign: TextAlign.center,
+      style: const TextStyle(fontSize: 11, color: AppColors.muted),
+    ),
+  );
+}
+
 class _Header extends StatelessWidget {
   const _Header(this.p);
   final PlayerDetail p;
@@ -155,7 +229,8 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final pos = positionLabel(p.position);
     final info = <(IconData, String)>[
-      if (p.nationality != null) (Icons.flag_outlined, p.nationality!),
+      if (p.nationality != null)
+        (Icons.flag_outlined, displayCountry(p.nationality!)),
       if (p.dateOfBirth != null)
         (
           Icons.cake_outlined,
@@ -165,10 +240,6 @@ class _Header extends StatelessWidget {
           ),
         ),
       if (p.profile?.height != null) (Icons.height, p.profile!.height!),
-      if (p.profile?.weight != null)
-        (Icons.monitor_weight_outlined, p.profile!.weight!),
-      if (p.profile?.birthPlace != null)
-        (Icons.place_outlined, p.profile!.birthPlace!),
     ];
     final dob = p.dateOfBirth == null ? null : formatApiDate(p.dateOfBirth!);
 

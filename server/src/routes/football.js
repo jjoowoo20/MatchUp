@@ -1,8 +1,11 @@
 import { Router } from 'express';
 import { config, LEAGUES } from '../config.js';
+import { within } from '../rateLimit.js';
 import { cached } from '../cache.js';
 import { provider } from '../providers/index.js';
 import { findPlayerProfile } from '../enrichers/theSportsDb.js';
+import { playerBio, playerStory } from '../enrichers/wikidata.js';
+import { knownPlayer } from '../playerIndex.js';
 
 export const footballRouter = Router();
 const ttl = config.cacheTtlSeconds;
@@ -61,28 +64,78 @@ footballRouter.get('/teams/:id/matches', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-// GET /api/players/44?league=PL  (선수 상세: 기본 정보 + 시즌 기록 + 최근 경기 + 프로필)
+/** 리그별 득점·도움 랭킹(50명)에 있는 이번 시즌 기록과 순위 */
+async function seasonByLeague(playerId) {
+  const rows = await Promise.all(LEAGUES.map(async ({ code }) => {
+    const list = await topScorers(code).catch(() => []);
+    const s = list.find((x) => x.player.id === playerId);
+    return s && {
+      league: code,
+      appearances: s.playedMatches,
+      goals: s.goals,
+      assists: s.assists,
+      goalRank: 1 + list.filter((x) => x.goals > s.goals).length, // 같은 골 수는 공동 순위
+    };
+  }));
+  return rows.filter(Boolean);
+}
+
+/** 이적이 위키데이터에 아직 없으면 지금 구단을 경력 끝에 붙인다 */
+function withCurrentClub(clubs, team) {
+  if (!team) return clubs.map((c) => ({ ...c, current: false }));
+  // 끝난 날짜가 앞으로의 계약 만료일로 적힌 경우도 지금 구단이다
+  const year = String(new Date().getFullYear());
+  const at = clubs.findLastIndex((c) => c.teamId === team.id && !c.youth && (!c.to || c.to >= year));
+  const list = clubs.map((c, i) => (i === at ? { ...c, to: null, ended: false, current: true } : { ...c, current: false }));
+  if (at < 0) {
+    list.push({ name: { en: team.name, ko: null }, teamId: team.id, from: null, to: null, ended: false, appearances: null, goals: null, loan: false, youth: false, current: true });
+  }
+  return list;
+}
+
+// GET /api/players/44?league=PL  (선수 상세: 기본 정보 + 시즌 기록 + 클럽 경력 + 대표팀 + 최근/다음 경기 + 프로필)
 footballRouter.get('/players/:id', async (req, res, next) => {
   try {
     const asked = String(req.query.league ?? '').toUpperCase();
     const league = (LEAGUES.find((l) => l.code === asked) ?? LEAGUES[0]).code;
-    const player = await cached(`player:${req.params.id}:${league}`, ttl * 10, () =>
-      provider.getPlayer(req.params.id, { league }));
+    const player = await provider.getPlayer(req.params.id, { league });
 
-    // football-data 무료 플랜은 선수 기록을 전부 0 으로 준다 → 출전 0 이면 기록 없음으로 보고 득점 랭킹에서 찾는다
-    let stats = player.stats?.appearances ? player.stats : null;
-    if (!stats) {
-      const scorers = await topScorers(league);
-      const s = scorers.find((x) => x.player.id === player.id);
-      if (s) stats = { appearances: s.playedMatches, goals: s.goals, assists: s.assists };
-    }
+    const q = knownPlayer(player.name, player.dateOfBirth)?.q;
+    const story = q ? playerStory(q) : null;
+    const [competitions, bio, found, schedule] = await Promise.all([
+      within(seasonByLeague(player.id), 5000).then((r) => r ?? []),
+      q ? within(playerBio(q), 3000) : null,
+      // provider 가 프로필을 직접 주면(thesportsdb) 그대로 사용
+      player.profile ?? (config.playerProfileSource === 'thesportsdb'
+        ? within(cached(`profile:${player.id}`, 60 * 60 * 24, () => findPlayerProfile(player)), 2500)
+        : null),
+      player.team && provider.getTeamSchedule ? within(provider.getTeamSchedule(player.team.id), 5000) : null,
+    ]);
 
-    // 사진/키/몸무게/소개 보강 (하루 캐시)
-    // provider 가 프로필을 직접 주면(thesportsdb) 그대로 사용
-    const profile = player.profile ?? (config.playerProfileSource === 'thesportsdb'
-      ? await cached(`profile:${player.id}`, 60 * 60 * 24, () => findPlayerProfile(player)).catch(() => null) // 오류는 캐시하지 않고 다음에 다시 시도
-      : null);
+    // football-data 무료 플랜은 선수 기록을 전부 0 으로 주기도 한다 → 출전 0 이면 득점 랭킹의 기록을 쓴다
+    const stats = player.stats?.appearances ? player.stats : competitions.find((c) => c.league === league) ?? null;
 
-    res.json({ ...player, stats, profile });
+    const profile = found || story ? {
+      ...found,
+      height: story?.height ?? found?.height ?? null,
+      weight: story?.weight ?? found?.weight ?? null,
+      birthPlace: story?.birthPlace?.en ?? found?.birthPlace ?? null,
+      birthPlaceKo: story?.birthPlace?.ko ?? null,
+      description: bio?.en ?? found?.description ?? null,
+      descriptionKo: bio?.ko ?? null,
+      source: [story && 'Wikidata · Wikipedia', found && 'TheSportsDB'].filter(Boolean).join(' · '),
+    } : null;
+
+    res.json({
+      ...player,
+      stats,
+      profile,
+      competitions,
+      career: withCurrentClub(story?.clubs ?? [], player.team),
+      national: story?.national ?? [],
+      awards: story?.awards ?? [],
+      recentMatches: player.recentMatches?.length ? player.recentMatches : schedule?.recent ?? [],
+      upcomingMatches: schedule?.upcoming ?? [],
+    });
   } catch (e) { next(e); }
 });

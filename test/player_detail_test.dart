@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:match_up/core/i18n.dart';
 import 'package:match_up/core/labels.dart';
 import 'package:match_up/core/names_ko.dart';
+import 'package:match_up/models/career.dart';
 import 'package:match_up/models/team.dart';
 import 'package:match_up/models/player_detail.dart';
 
@@ -58,6 +59,59 @@ void main() {
     expect(p.profile, isNull);
     expect(p.recentMatches, isEmpty);
     expect(p.age, isNull);
+  });
+
+  test('클럽 경력을 기간·임대·현재 팀까지 변환한다', () {
+    final p = PlayerDetail.fromJson({
+      'id': 1,
+      'name': 'X',
+      'career': [
+        {
+          'name': {'en': 'AS Monaco FC', 'ko': 'AS 모나코 FC'},
+          'from': '2015',
+          'to': '2018-07',
+          'ended': true,
+          'appearances': 41,
+          'goals': 16,
+        },
+        {
+          'name': {'en': 'Some Club', 'ko': null},
+          'from': '2017',
+          'to': '2018',
+          'loan': true,
+        },
+        {
+          'name': {'en': 'Real Madrid CF', 'ko': null},
+          'teamId': 86,
+          'from': '2024',
+          'current': true,
+        },
+        {
+          'name': {'en': 'No Dates', 'ko': null},
+        },
+      ],
+    });
+    expect(p.career.map((c) => c.period), [
+      '2015 ~ 2018.07',
+      '2017 ~ 2018',
+      '2024 ~ 현재',
+      '기간 정보 없음',
+    ]);
+    expect(p.career[0].team.name, contains('모나코'));
+    String national(String en) => CareerSpell.fromJson({
+      'name': {'en': en, 'ko': null},
+    }).team.name;
+    expect(
+      national('Belgium national under-21 football team'),
+      '벨기에 U-21 국가대표팀',
+    );
+    expect(national('Netherlands U15'), '네덜란드 U-15 국가대표팀');
+    expect(national('France national football team'), '프랑스 국가대표팀');
+    expect(national('Spain Olympic football team'), '스페인 올림픽대표팀');
+    expect(national('FC Porto B'), '포르투 B');
+    expect(p.career[1].loan, isTrue);
+    expect(p.career[2].team.name, '레알 마드리드');
+    expect(p.career[2].team.crest, endsWith('/86.png'));
   });
 
   test('영어 모드에서는 원래 이름, 한국어 모드에서는 한글 이름', () {
