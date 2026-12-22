@@ -1,6 +1,6 @@
 # MatchUp ⚽
 
-프리미어리그 · 챔피언스리그 · 라리가 · 분데스리가 · 세리에 A 축구 정보 앱 (Flutter + Node.js)
+프리미어리그 · 챔피언스리그 · 라리가 · 분데스리가 · 세리에 A · K리그1 축구 정보 앱 (Flutter + Node.js)
 
 <p align="center"><img src="docs/screenshots/home.jpg" width="800" alt="홈 화면"></p>
 
@@ -10,14 +10,17 @@
 | **순위** | **일정** |
 | <img src="docs/screenshots/standings.jpg" alt="리그 순위"> | <img src="docs/screenshots/fixtures.jpg" alt="경기 일정"> |
 
-<p align="center"><img src="docs/screenshots/mobile.jpg" width="260" alt="모바일 홈"> <img src="docs/screenshots/career.jpg" width="260" alt="클럽 경력"></p>
+<p align="center"><img src="docs/screenshots/club.jpg" width="800" alt="구단 화면과 역사적인 순간"></p>
+
+<p align="center"><img src="docs/screenshots/mobile.jpg" width="260" alt="모바일 홈"> <img src="docs/screenshots/lineup.jpg" width="430" alt="포메이션과 라인업 (라이트 모드)"></p>
 
 ## 주요 기능
 
 - 리그별 경기 일정, 스코어, 순위, 득점·도움 랭킹 (실제 데이터)
 - 선수 정보: 시즌 기록, 클럽·대표팀 경력 연표, 프로필, 수상, 다음/최근 경기
 - 구단 정보, 감독, 선수 명단, 포메이션과 주전 라인업
-- 한국어 / 영어 전환 (구단·선수 이름 포함)
+- 구단의 역사적인 순간 사진 (위키미디어의 자유 이용 사진, 화면에 출처 표시)
+- 라이트 / 다크 모드, 한국어 / 영어 전환 (구단·선수 이름 포함)
 - 로그인, 즐겨찾기
 
 ## 실행
@@ -54,6 +57,7 @@ flutter run
 
 ```
 Flutter 앱 ──▶ Node.js 서버 ──▶ football-data.org       경기, 순위, 득점, 명단
+                           ├──▶ kleague.com            K리그 경기, 순위, 득점, 명단, 사진
                            ├──▶ 각 리그 · UEFA 공식 페이지  이번 시즌 선수 사진, 라인업
                            ├──▶ TheSportsDB            선수 사진, 주발
                            ├──▶ Wikidata · Wikipedia   클럽 경력, 수상, 소개, 사진
@@ -75,7 +79,7 @@ Flutter 앱 ──▶ Node.js 서버 ──▶ football-data.org       경기, �
 
 | 메서드 | 경로 | 설명 |
 |---|---|---|
-| GET | `/api/leagues` | 리그 목록 (PL, CL, PD, BL1, SA) |
+| GET | `/api/leagues` | 리그 목록 (PL, CL, PD, BL1, SA, KL1) |
 | GET | `/api/leagues/:code/standings` | 순위 |
 | GET | `/api/leagues/:code/matches?from=&to=` | 기간별 경기 |
 | GET | `/api/leagues/:code/scorers?limit=` | 득점·도움 랭킹 |

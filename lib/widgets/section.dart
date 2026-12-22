@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../core/app_mode.dart';
 import '../core/config.dart';
-import '../core/i18n.dart';
 import '../core/theme.dart';
+import 'glow.dart';
 
 /// 섹션 제목 + (선택) 오른쪽 "전체 보기" 버튼
 class SectionHeader extends StatelessWidget {
@@ -22,34 +23,15 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: padding ?? const EdgeInsets.fromLTRB(16, 26, 8, 10),
+      padding: padding ?? const EdgeInsets.fromLTRB(20, 28, 10, 12),
       child: Row(
         children: [
-          // 네온 사선 막대
-          Transform(
-            transform: Matrix4.skewX(-0.35),
-            child: Container(
-              width: 5,
-              height: 18,
-              decoration: BoxDecoration(
-                color: AppColors.accent,
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.accent.withValues(alpha: 0.6),
-                    blurRadius: 8,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
           Expanded(
             child: Text(
               title,
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
-                fontStyle: FontStyle.italic,
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
                 color: AppColors.ink,
               ),
             ),
@@ -58,7 +40,7 @@ class SectionHeader extends StatelessWidget {
             TextButton(
               onPressed: onAction,
               style: TextButton.styleFrom(
-                foregroundColor: AppColors.accent,
+                foregroundColor: AppColors.muted,
                 visualDensity: VisualDensity.compact,
               ),
               child: Row(
@@ -107,30 +89,94 @@ class CardList extends StatelessWidget {
   }
 }
 
-/// 상세 화면 상단의 다크 히어로 헤더 (아래쪽 네온 라인)
+/// 상세 화면 상단의 머리말 (빛이 내려오는 배경)
 class GradientHeader extends StatelessWidget {
   const GradientHeader({
     super.key,
     required this.child,
-    this.bottomPadding = 28,
+    this.bottomPadding = 20,
+    this.photo,
+    this.photoFocus = 0.4,
+    this.caption,
   });
 
   final Widget child;
   final double bottomPadding;
 
+  /// 뒷배경 사진 (없거나 못 받으면 빛 배경만)
+  final String? photo;
+  final double photoFocus;
+
+  /// 사진 설명과 출처
+  final Widget? caption;
+
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top + kToolbarHeight;
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: AppColors.headerGradient,
-        border: Border(bottom: BorderSide(color: AppColors.accent, width: 2)),
-      ),
+    final content = Container(
+      width: double.infinity,
       padding: EdgeInsets.fromLTRB(20, top, 20, bottomPadding),
-      child: DefaultTextStyle.merge(
-        style: const TextStyle(color: Colors.white),
-        child: child,
-      ),
+      child: child,
+    );
+    if (photo == null) return Glow(strength: 1.4, child: content);
+
+    // 사진 → 옅은 초록·파랑 빛 → 아래로 갈수록 배경색
+    final bg = AppColors.background;
+    return Stack(
+      children: [
+        const Positioned.fill(child: Glow(strength: 1.4, child: SizedBox())),
+        Positioned.fill(
+          child: Image.network(
+            AppConfig.imageUrl(photo!),
+            fit: BoxFit.cover,
+            alignment: Alignment(0, photoFocus * 2 - 1),
+            frameBuilder: (_, image, frame, _) => AnimatedOpacity(
+              opacity: frame == null ? 0 : 1,
+              duration: const Duration(milliseconds: 500),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  image,
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          for (final c in AppColors.glow)
+                            c.withValues(alpha: 0.28),
+                        ],
+                      ),
+                    ),
+                  ),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: const [0, 0.45, 0.8, 1],
+                        colors: [
+                          bg.withValues(alpha: AppMode.isDark ? 0.3 : 0.42),
+                          bg.withValues(alpha: AppMode.isDark ? 0.42 : 0.6),
+                          bg.withValues(alpha: 0.82),
+                          bg,
+                        ],
+                      ),
+                    ),
+                  ),
+                  // 사진이 나올 때만 설명도 보인다
+                  if (caption != null)
+                    Positioned(
+                      top: top - kToolbarHeight + 16,
+                      right: 64,
+                      child: caption!,
+                    ),
+                ],
+              ),
+            ),
+            errorBuilder: (_, _, _) => const SizedBox(),
+          ),
+        ),
+        content,
+      ],
     );
   }
 }
@@ -157,11 +203,8 @@ class HeaderChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: ShapeDecoration(
-        color: Colors.white.withValues(alpha: 0.06),
-        shape: gameShape(
-          cut: 6,
-          side: BorderSide(color: AppColors.accent.withValues(alpha: 0.35)),
-        ),
+        color: AppColors.glass,
+        shape: pill(side: BorderSide(color: AppColors.glassLine)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -185,59 +228,13 @@ class HeaderChip extends StatelessWidget {
           ],
           Text(
             label,
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: AppColors.ink,
               fontSize: 13,
               fontWeight: FontWeight.w500,
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// 한국어 / 영어 전환 버튼 (KO | EN)
-class LangToggle extends StatelessWidget {
-  const LangToggle({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    Widget seg(AppLang l, String label) {
-      final on = I18n.lang.value == l;
-      return InkWell(
-        onTap: on ? null : () => I18n.set(l),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-          decoration: ShapeDecoration(
-            color: on ? AppColors.accent : Colors.transparent,
-            shape: gameShape(cut: 5, side: BorderSide.none),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 0.8,
-              color: on ? AppColors.background : AppColors.muted,
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Tooltip(
-      message: tr('언어 변경', 'Change language'),
-      child: Container(
-        padding: const EdgeInsets.all(2),
-        decoration: ShapeDecoration(
-          color: AppColors.panel,
-          shape: gameShape(cut: 6),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [seg(AppLang.ko, 'KO'), seg(AppLang.en, 'EN')],
-        ),
       ),
     );
   }

@@ -29,13 +29,13 @@ void main() {
   testWidgets('휴대폰에서는 리그 탭을 옆으로 넘기고, 고른 리그가 보인다', (tester) async {
     await tester.binding.setSurfaceSize(const Size(360, 100));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    LeagueState.current.value = League.serieA;
+    LeagueState.current.value = League.kLeague;
     await tester.pumpWidget(
       const MaterialApp(home: Scaffold(body: LeagueTabs())),
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(tester.getRect(find.text('세리에 A')).right, lessThan(360));
+    expect(tester.getRect(find.text('K리그1')).right, lessThan(360));
     expect(tester.getRect(find.text('프리미어리그')).left, lessThan(0));
   });
 
@@ -84,6 +84,8 @@ void main() {
       'Bologna FC 1909',
       'US Sassuolo Calcio',
       'Venezia FC',
+      'Ulsan HD',
+      'Jeonbuk Hyundai Motors',
     ]) {
       expect(koTeam(n), isNotNull, reason: n);
     }

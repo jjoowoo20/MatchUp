@@ -37,9 +37,11 @@ class CareerSpell {
         id: teamId ?? name.hashCode,
         name: name,
         shortName: name,
-        crest: teamId == null
-            ? json['crest'] as String?
-            : 'https://crests.football-data.org/$teamId.png',
+        crest:
+            json['crest'] as String? ??
+            (teamId == null
+                ? null
+                : 'https://crests.football-data.org/$teamId.png'),
       ),
       teamId: teamId,
       from: json['from'] as String?,

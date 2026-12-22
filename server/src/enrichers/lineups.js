@@ -1,9 +1,10 @@
 // 구단별 포메이션과 주전 라인업. 최근 5경기의 실제 선발 명단으로 정한다.
-//   프리미어리그·세리에 A: 리그 공식 경기 자료 / 라리가·분데스리가: 공식 경기 페이지 / 그 외 챔스 구단: UEFA 경기 자료
+//   프리미어리그·세리에 A: 리그 공식 경기 자료 / 라리가·분데스리가·K리그: 공식 경기 페이지 / 그 외 챔스 구단: UEFA 경기 자료
 // 결과: { 구단 번호: { formation, date, matches, rows: [[선수, …], …] } }  rows 는 골키퍼부터, 각 줄은 왼쪽부터(공격 방향 기준)
 import fs from 'node:fs';
 import { players as known, photoKey } from '../playerIndex.js';
 import { sameName } from './names.js';
+import { teamIdOf } from '../kleagueClubs.js';
 
 const DATA = new URL('../../data/lineups.json', import.meta.url);
 const CACHE = new URL('../../.cache/lineups.json', import.meta.url);
@@ -24,7 +25,7 @@ export const lineupOf = (teamId) => data.teams[teamId] ?? null;
 /** 하나씩 천천히. 막히면(429/403) 그 리그는 그만둔다 */
 async function get(url, type = 'json') {
   await new Promise((r) => setTimeout(r, 500));
-  const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(30_000) });
+  const res = await fetch(url, { headers: { ...UA, 'Accept-Language': url.includes('kleague.com') ? 'ko-KR,ko' : 'en' }, signal: AbortSignal.timeout(30_000) });
   if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status} ${url}`), { blocked: res.status === 429 || res.status === 403 });
   return res[type]();
 }
@@ -246,6 +247,35 @@ async function bundesliga(rosters, add, { bundesligaWeek }) {
   }
 }
 
+async function kLeague(rosters, add, { kLeague: source }) {
+  if (!source) return;
+  const left = {};
+  for (const m of [...source.matches].sort((a, b) => b.utcDate.localeCompare(a.utcDate))) {
+    const sides = [[m.homeTeam.id, 'h'], [m.awayTeam.id, 'a']].filter(([id]) => (left[id] ??= GAMES) > 0);
+    if (!sides.length) continue;
+    const html = await get(`https://www.kleague.com/match.do?year=${Math.floor(m.id / 1000)}&leagueId=1&gameId=${m.id % 1000}&meetSeq=1`, 'text');
+    const spots = [...html.matchAll(/playerDetailPop\('(K\d+)', '(\d+)'\)"[^>]*top: ([\d.]+)%; left: ([\d.]+)%[^>]*>[\s\S]*?<p[^>]*>\s*(\d+)\.([^<(]+)/g)]
+      .map(([, code, id, top, x, number, name]) => ({ team: teamIdOf(code), id: Number(id), top: Number(top), x: Number(x), number: Number(number), name: name.trim() }));
+    for (const [team, side] of sides) {
+      const formation = html.match(new RegExp(`\\.${side}Formation"\\)\\.text\\(separateNumber\\('(\\d+)'`))?.[1].split('').join('-');
+      // 그림에서 홈은 오른쪽으로, 원정은 왼쪽으로 공격한다
+      const mine = spots.filter((p) => p.team === team).map((p) => ({ ...p, y: side === 'h' ? -p.x : p.x, x: side === 'h' ? p.top : 100 - p.top }));
+      const [keeper, ...outfield] = [...mine].sort((a, b) => b.y - a.y);
+      const rows = formation && mine.length === 11 && byPosition(outfield, formation);
+      if (!rows) continue;
+      left[team]--;
+      add(team, {
+        date: m.utcDate.slice(0, 10),
+        formation,
+        rows: [[keeper], ...rows].map((row) => row.map((p) => {
+          const known = source.players.get(p.id);
+          return { id: known ? p.id : null, name: known?.name ?? p.name, dateOfBirth: known?.dateOfBirth ?? null, number: p.number };
+        })),
+      });
+    }
+  }
+}
+
 async function uefa(rosters, add) {
   const skip = new Set([MAP.premier, MAP.bundesliga, MAP.serieA].flatMap((m) => Object.values(m)));
   const left = Object.fromEntries(Object.values(MAP.uefa).filter((id) => !skip.has(id)).map((id) => [id, GAMES]));
@@ -277,11 +307,11 @@ async function uefa(rosters, add) {
 }
 
 /** 새로 받아서 저장한다. rosters: Map(구단 번호 → 선수들), laligaMatches: 이번 시즌 라리가 경기, premierWeek·bundesligaWeek: 최근 라운드 */
-export async function refreshLineups({ rosters, laligaMatches, premierWeek, bundesligaWeek, file = CACHE }) {
+export async function refreshLineups({ rosters, laligaMatches, premierWeek, bundesligaWeek, kLeague: kLeagueSource, file = CACHE }) {
   const games = {};
   const add = (team, game) => (games[team] ??= []).push(game);
-  for (const [name, load] of [['프리미어리그', premier], ['라리가', laliga], ['분데스리가', bundesliga], ['세리에 A', serieA], ['UEFA', uefa]]) {
-    await load(rosters, add, { laligaMatches, premierWeek, bundesligaWeek }).catch((e) => console.warn(`[라인업] ${name}:`, e.message));
+  for (const [name, load] of [['프리미어리그', premier], ['라리가', laliga], ['분데스리가', bundesliga], ['세리에 A', serieA], ['K리그', kLeague], ['UEFA', uefa]]) {
+    await load(rosters, add, { laligaMatches, premierWeek, bundesligaWeek, kLeague: kLeagueSource }).catch((e) => console.warn(`[라인업] ${name}:`, e.message));
   }
   const teams = { ...data.teams }; // 이번에 못 받은 구단은 전 것을 그대로
   for (const [team, list] of Object.entries(games)) teams[team] = choose(list) ?? teams[team];

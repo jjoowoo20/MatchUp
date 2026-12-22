@@ -43,6 +43,8 @@ const ALL_LEAGUES = [
   { code: 'SA', name: 'Serie A', country: 'Italy' },
 ];
 // 키 없이 쓰는 데이터(thesportsdb, mock)는 프리미어리그만 지원
-export const LEAGUES = config.provider === 'football-data'
+export const BASE_LEAGUES = config.provider === 'football-data'
   ? ALL_LEAGUES
   : ALL_LEAGUES.filter((l) => l.code === 'PL');
+// K리그는 공식 사이트에서 따로 받는다 (providers/kLeague.js)
+export const LEAGUES = [...BASE_LEAGUES, { code: 'KL1', name: 'K League 1', country: 'South Korea' }];

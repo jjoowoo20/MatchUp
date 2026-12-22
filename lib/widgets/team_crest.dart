@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../core/app_mode.dart';
 import '../core/config.dart';
 import '../core/theme.dart';
 import '../models/team.dart';
@@ -22,7 +23,7 @@ class TeamCrest extends StatelessWidget {
       alignment: Alignment.center,
       decoration: ShapeDecoration(
         color: AppColors.teamColor(team.id),
-        shape: gameShape(cut: size * 0.25, side: BorderSide.none),
+        shape: const CircleBorder(),
       ),
       child: Text(
         team.tla ?? team.shortName.characters.first,
@@ -30,7 +31,6 @@ class TeamCrest extends StatelessWidget {
           color: Colors.white,
           fontSize: size * 0.3,
           fontWeight: FontWeight.w900,
-          fontStyle: FontStyle.italic,
         ),
       ),
     );
@@ -52,7 +52,7 @@ class TeamCrest extends StatelessWidget {
       height: size,
       fit: BoxFit.contain,
       // 유벤투스 로고는 검은색뿐이라 어두운 배경에서 안 보인다 → 흰색으로
-      color: url.endsWith('/109.png') ? Colors.white : null,
+      color: AppMode.isDark && url.endsWith('/109.png') ? Colors.white : null,
       errorBuilder: (_, _, _) => fallback,
     );
   }
@@ -195,7 +195,6 @@ class InitialAvatar extends StatelessWidget {
               style: TextStyle(
                 color: AppColors.ink,
                 fontWeight: FontWeight.w900,
-                fontStyle: FontStyle.italic,
                 fontSize: size * 0.34,
               ),
             ),

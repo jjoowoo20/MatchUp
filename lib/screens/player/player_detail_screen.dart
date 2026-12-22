@@ -84,7 +84,7 @@ class _PlayerDetailScreenState extends State<PlayerDetailScreen> {
                         ? AppColors.background
                         : Colors.transparent,
                   ),
-            foregroundColor: p != null ? Colors.white : null,
+
             actions: [
               if (p != null)
                 IconButton(
@@ -211,7 +211,7 @@ class _Note extends StatelessWidget {
     child: Text(
       text,
       textAlign: TextAlign.center,
-      style: const TextStyle(fontSize: 11, color: AppColors.muted),
+      style: TextStyle(fontSize: 11, color: AppColors.muted),
     ),
   );
 }
@@ -272,7 +272,7 @@ class _Header extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      p.displayName.toUpperCase(),
+                      p.displayName,
                       style: AppText.hud(24).copyWith(height: 1.15),
                     ),
                     if (p.team != null) ...[
@@ -282,9 +282,8 @@ class _Header extends StatelessWidget {
                         child: Container(
                           padding: const EdgeInsets.fromLTRB(6, 5, 12, 5),
                           decoration: ShapeDecoration(
-                            color: Colors.white.withValues(alpha: 0.06),
-                            shape: gameShape(
-                              cut: 6,
+                            color: AppColors.glass,
+                            shape: pill(
                               side: BorderSide(
                                 color: AppColors.accent.withValues(alpha: 0.4),
                               ),
@@ -418,7 +417,7 @@ class _DescriptionState extends State<_Description> {
                 const SizedBox(height: 6),
                 Text(
                   _expanded ? tr('접기', 'Show less') : tr('더보기', 'Show more'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.accent,
                     fontWeight: FontWeight.w700,
                   ),

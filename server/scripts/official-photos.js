@@ -5,7 +5,7 @@
 // 사진 자체는 저작권이 있어 커밋하지 않고 .cache/official 에만 둔다.
 // 실행: npm run players:photos   (players:build 다음에, 새 시즌이면 아래 SEASON 을 올린다)
 import fs from 'node:fs';
-import { config, LEAGUES } from '../src/config.js';
+import { BASE_LEAGUES as LEAGUES, config } from '../src/config.js';
 import { photoKey, players, savePlayers } from '../src/playerIndex.js';
 import { sameName, words } from '../src/enrichers/names.js';
 

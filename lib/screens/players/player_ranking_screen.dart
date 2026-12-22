@@ -10,6 +10,7 @@ import '../../widgets/section.dart';
 import '../../widgets/team_crest.dart';
 import '../player/player_detail_screen.dart';
 import '../../core/i18n.dart';
+import '../../widgets/glow.dart';
 import '../../widgets/league_tabs.dart';
 
 /// 선수 랭킹: 득점왕 / 도움왕 (TOP 3 시상대 + 나머지 목록)
@@ -29,9 +30,8 @@ class _PlayerRankingScreenState extends State<PlayerRankingScreen> {
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(tr('선수 랭킹', 'Player rankings')),
-          actions: const [LangToggle(), SizedBox(width: 12)],
+        appBar: glowAppBar(
+          title: tr('선수 랭킹', 'Player rankings'),
           bottom: PreferredSize(
             preferredSize: Size.fromHeight(
               const LeagueTabs().preferredSize.height + kTextTabBarHeight,
@@ -39,11 +39,21 @@ class _PlayerRankingScreenState extends State<PlayerRankingScreen> {
             child: Column(
               children: [
                 const LeagueTabs(),
-                TabBar(
-                  tabs: [
-                    Tab(text: tr('득점', 'Goals')),
-                    Tab(text: tr('도움', 'Assists')),
-                  ],
+                Container(
+                  height: kTextTabBarHeight,
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  margin: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: const EdgeInsets.all(4),
+                  decoration: ShapeDecoration(
+                    color: AppColors.panelHigh,
+                    shape: pill(),
+                  ),
+                  child: TabBar(
+                    tabs: [
+                      Tab(text: tr('득점', 'Goals')),
+                      Tab(text: tr('도움', 'Assists')),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -100,7 +110,7 @@ class _RankingList extends StatelessWidget {
     final rest = sorted.skip(3).toList();
 
     return ListView(
-      padding: const EdgeInsets.only(top: 16, bottom: 24),
+      padding: EdgeInsets.only(top: 16, bottom: bottomSpace(context)),
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -267,7 +277,7 @@ class _RankTile extends StatelessWidget {
             ),
             TextSpan(
               text: ' $unit',
-              style: const TextStyle(fontSize: 12, color: AppColors.muted),
+              style: TextStyle(fontSize: 12, color: AppColors.muted),
             ),
           ],
         ),

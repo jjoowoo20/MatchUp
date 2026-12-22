@@ -27,6 +27,7 @@ class LineupPlayer {
 
   /// 성이 앞에 오는 선수 ("엔도 와타루" → "엔도", 영어 모드의 "Hwang Heechan" → "Hwang")
   static const _surnameFirst = {
+    '니시야',
     'Hwang', 'Jeong', //
     '가마다', '구보', '굴라치', '다나카', '도미야스', '마쓰오카', '마에다', '모리타', //
     '미토마',

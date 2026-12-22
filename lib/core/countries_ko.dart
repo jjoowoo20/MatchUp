@@ -3,8 +3,20 @@ import 'i18n.dart';
 /// 화면에 보일 나라 이름 (한국어 모드면 한글, 없으면 원래 이름)
 String displayCountry(String name) => tr(_countries[name] ?? name, name);
 
+/// 카드에 쓰는 세 글자 나라 표시 ("Spain" → "SPA"). 앞 세 글자로는 알아보기 어려운 나라만 따로
+String countryCode(String? name) => switch (name) {
+  null => '-',
+  'South Korea' || 'Korea, South' || 'Korea Republic' => 'KOR',
+  'North Korea' => 'PRK',
+  'United States' => 'USA',
+  'South Africa' => 'RSA',
+  _ => (name.length > 3 ? name.substring(0, 3) : name).toUpperCase(),
+};
+
 const _countries = <String, String>{
   'Niger': '니제르',
+  'Jordan': '요르단',
+  'North Korea': '북한',
   'Comoros': '코모로',
   'Zambia': '잠비아',
   'Estonia': '에스토니아',

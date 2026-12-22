@@ -8,6 +8,7 @@ import '../../widgets/async_view.dart';
 import '../../widgets/match_tile.dart';
 import '../../widgets/section.dart';
 import '../../core/i18n.dart';
+import '../../widgets/glow.dart';
 import '../../widgets/league_tabs.dart';
 
 /// 경기 일정: 주 단위로 이동하며 날짜별 경기 일정 및 스코어
@@ -42,27 +43,35 @@ class _FixturesScreenState extends State<FixturesScreen> {
     _load();
   });
 
-  /// 보고 있는 주 다음에 있는 가장 가까운 경기 주로 이동
-  Future<void> _goToNextMatch() async {
+  /// 보고 있는 주의 다음(또는 이전)에 있는 가장 가까운 경기 주로 이동
+  Future<void> _goToMatch({required bool next}) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final next = await _service.getMatches(
-        from: _weekEnd.add(const Duration(days: 1)),
-        to: _weekEnd.add(const Duration(days: 90)),
+      final found = await _service.getMatches(
+        from: next
+            ? _weekEnd.add(const Duration(days: 1))
+            : _weekStart.subtract(const Duration(days: 150)),
+        to: next
+            ? _weekEnd.add(const Duration(days: 90))
+            : _weekStart.subtract(const Duration(days: 1)),
       );
       if (!mounted) return;
-      if (next.isEmpty) {
+      if (found.isEmpty) {
         messenger.showSnackBar(
-          SnackBar(content: Text(tr('예정된 경기가 없습니다', 'No upcoming matches'))),
+          SnackBar(
+            content: Text(
+              next
+                  ? tr('예정된 경기가 없습니다', 'No upcoming matches')
+                  : tr('지난 경기가 없습니다', 'No earlier matches'),
+            ),
+          ),
         );
         return;
       }
-      final first = next
+      final day = found
           .map((m) => DateUtils.dateOnly(m.utcDate.toLocal()))
-          .reduce((a, b) => a.isBefore(b) ? a : b);
-      _setWeek(
-        DateTime(first.year, first.month, first.day - first.weekday + 1),
-      );
+          .reduce((a, b) => a.isBefore(b) == next ? a : b);
+      _setWeek(DateTime(day.year, day.month, day.day - day.weekday + 1));
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text('$e')));
     }
@@ -72,16 +81,14 @@ class _FixturesScreenState extends State<FixturesScreen> {
   Widget build(BuildContext context) {
     final isThisWeek = _weekStart == _thisWeek;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(tr('경기 일정', 'Fixtures')),
+      appBar: glowAppBar(
+        title: tr('경기 일정', 'Fixtures'),
         actions: [
-          const LangToggle(),
           if (!isThisWeek)
             TextButton(
               onPressed: () => _setWeek(_thisWeek),
               child: Text(tr('이번 주', 'This week')),
             ),
-          const SizedBox(width: 8),
         ],
         bottom: const LeagueTabs(),
       ),
@@ -90,38 +97,45 @@ class _FixturesScreenState extends State<FixturesScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             child: Card(
-              child: Row(
-                children: [
-                  IconButton(
-                    onPressed: () =>
-                        _setWeek(_weekStart.subtract(const Duration(days: 7))),
-                    icon: const Icon(Icons.chevron_left),
-                  ),
-                  Expanded(
-                    child: Column(
-                      children: [
-                        Text(
-                          isThisWeek
-                              ? tr('이번 주', 'This week')
-                              : tr('${_weekStart.year}년', '${_weekStart.year}'),
-                          style: const TextStyle(
-                            color: AppColors.muted,
-                            fontSize: 12,
-                          ),
-                        ),
-                        Text(
-                          '${formatMatchDate(_weekStart)} ~ ${formatMatchDate(_weekEnd)}',
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                      ],
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  children: [
+                    IconButton(
+                      onPressed: () => _setWeek(
+                        _weekStart.subtract(const Duration(days: 7)),
+                      ),
+                      icon: const Icon(Icons.chevron_left),
                     ),
-                  ),
-                  IconButton(
-                    onPressed: () =>
-                        _setWeek(_weekStart.add(const Duration(days: 7))),
-                    icon: const Icon(Icons.chevron_right),
-                  ),
-                ],
+                    Expanded(
+                      child: Column(
+                        children: [
+                          Text(
+                            isThisWeek
+                                ? tr('이번 주', 'This week')
+                                : tr(
+                                    '${_weekStart.year}년',
+                                    '${_weekStart.year}',
+                                  ),
+                            style: TextStyle(
+                              color: AppColors.muted,
+                              fontSize: 12,
+                            ),
+                          ),
+                          Text(
+                            '${formatMatchDate(_weekStart)} ~ ${formatMatchDate(_weekEnd)}',
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () =>
+                          _setWeek(_weekStart.add(const Duration(days: 7))),
+                      icon: const Icon(Icons.chevron_right),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -131,11 +145,22 @@ class _FixturesScreenState extends State<FixturesScreen> {
               onRetry: () => setState(_load),
               builder: (context, matches) {
                 if (matches.isEmpty) {
-                  return MessageView(
-                    icon: Icons.event_busy,
-                    title: tr('이 주에는 경기가 없습니다', 'No matches this week'),
-                    actionLabel: tr('다음 경기 보기', 'Go to next match'),
-                    onAction: _goToNextMatch,
+                  return SingleChildScrollView(
+                    padding: EdgeInsets.only(bottom: bottomSpace(context)),
+                    child: Column(
+                      children: [
+                        MessageView(
+                          icon: Icons.event_busy,
+                          title: tr('이 주에는 경기가 없습니다', 'No matches this week'),
+                          actionLabel: tr('다음 경기 보기', 'Go to next match'),
+                          onAction: () => _goToMatch(next: true),
+                        ),
+                        TextButton(
+                          onPressed: () => _goToMatch(next: false),
+                          child: Text(tr('지난 경기 보기', 'Go to last match')),
+                        ),
+                      ],
+                    ),
                   );
                 }
                 final byDate = <DateTime, List<Match>>{};
@@ -151,7 +176,7 @@ class _FixturesScreenState extends State<FixturesScreen> {
                 }
                 final today = DateUtils.dateOnly(DateTime.now());
                 return ListView(
-                  padding: const EdgeInsets.only(bottom: 24),
+                  padding: EdgeInsets.only(bottom: bottomSpace(context)),
                   children: [
                     for (final entry in byDate.entries) ...[
                       SectionHeader(
@@ -163,9 +188,7 @@ class _FixturesScreenState extends State<FixturesScreen> {
                             : formatMatchDate(entry.key),
                         padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
                       ),
-                      CardList(
-                        children: [for (final m in entry.value) MatchTile(m)],
-                      ),
+                      MatchGrid(entry.value),
                     ],
                   ],
                 );

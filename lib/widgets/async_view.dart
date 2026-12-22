@@ -82,8 +82,8 @@ class MessageView extends StatelessWidget {
               height: compact ? 48 : 72,
               decoration: ShapeDecoration(
                 color: AppColors.accent.withValues(alpha: 0.08),
-                shape: gameShape(
-                  cut: compact ? 10 : 16,
+                shape: appShape(
+                  radius: compact ? 16 : 24,
                   side: BorderSide(
                     color: AppColors.accent.withValues(alpha: 0.4),
                   ),

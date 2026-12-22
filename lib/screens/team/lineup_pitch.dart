@@ -26,8 +26,8 @@ class LineupPitch extends StatelessWidget {
                 end: Alignment.bottomCenter,
                 colors: [Color(0xFF0F3B2A), Color(0xFF0A2219)],
               ),
-              shape: gameShape(
-                cut: 14,
+              shape: appShape(
+                radius: 24,
                 side: BorderSide(
                   color: AppColors.accent.withValues(alpha: 0.4),
                 ),
@@ -120,7 +120,7 @@ class _Spot extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 5),
                     decoration: ShapeDecoration(
                       color: AppColors.accent,
-                      shape: gameShape(cut: 3, side: BorderSide.none),
+                      shape: pill(),
                     ),
                     child: Text(
                       '${player.number}',

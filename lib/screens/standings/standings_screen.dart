@@ -4,11 +4,11 @@ import '../../core/theme.dart';
 import '../../models/standing.dart';
 import '../../services/football_service.dart';
 import '../../widgets/async_view.dart';
-import '../../widgets/section.dart';
 import '../../widgets/team_crest.dart';
 import '../team/team_detail_screen.dart';
 import '../../core/i18n.dart';
 import '../../core/league.dart';
+import '../../widgets/glow.dart';
 import '../../widgets/league_tabs.dart';
 
 /// 리그 순위표: 순위, 경기수, 승/무/패, 득실차, 승점 + 유럽대항전/강등권 표시
@@ -21,16 +21,23 @@ class StandingsScreen extends StatefulWidget {
 
 bool get _isChampionsLeague =>
     LeagueState.current.value == League.championsLeague;
+bool get _isKLeague => LeagueState.current.value == League.kLeague;
 
 /// 순위 구역
 /// - 리그: 1~4 챔스, 5 유로파, 하위 3팀 강등
 /// - 분데스리가: 마지막 두 팀만 바로 강등, 그 위 한 팀은 승강 플레이오프
+/// - K리그1: 1~3 아챔 엘리트(3위는 플레이오프), 4 ACL2, 꼴찌는 승강 플레이오프
 /// - 챔피언스리그: 1~8 16강 직행, 9~24 플레이오프, 25위부터 탈락
 Color? _zoneColor(int position, int total) {
   if (_isChampionsLeague) {
     if (position <= 8) return AppColors.championsLeague;
     if (position <= 24) return AppColors.europaLeague;
     return AppColors.relegation;
+  }
+  if (_isKLeague) {
+    if (position <= 3) return AppColors.championsLeague;
+    if (position == 4) return AppColors.europaLeague;
+    return position == total ? AppColors.relegation : null;
   }
   if (position <= 4) return AppColors.championsLeague;
   if (position == 5) return AppColors.europaLeague;
@@ -46,9 +53,8 @@ class _StandingsScreenState extends State<StandingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(tr('리그 순위', 'League table')),
-        actions: const [LangToggle(), SizedBox(width: 12)],
+      appBar: glowAppBar(
+        title: tr('리그 순위', 'League table'),
         bottom: const LeagueTabs(),
       ),
       body: AsyncView<List<Standing>>(
@@ -60,7 +66,7 @@ class _StandingsScreenState extends State<StandingsScreen> {
             await _future;
           },
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+            padding: EdgeInsets.fromLTRB(16, 4, 16, bottomSpace(context)),
             children: [
               Card(
                 child: Column(
@@ -98,13 +104,22 @@ class _StandingsScreenState extends State<StandingsScreen> {
                     : [
                         _Legend(
                           AppColors.championsLeague,
-                          tr('챔피언스리그', 'Champions League'),
+                          _isKLeague
+                              ? tr('아시아 챔피언스리그 엘리트', 'ACL Elite')
+                              : tr('챔피언스리그', 'Champions League'),
                         ),
                         _Legend(
                           AppColors.europaLeague,
-                          tr('유로파리그', 'Europa League'),
+                          _isKLeague
+                              ? tr('아시아 챔피언스리그 2', 'ACL Two')
+                              : tr('유로파리그', 'Europa League'),
                         ),
-                        _Legend(AppColors.relegation, tr('강등', 'Relegation')),
+                        _Legend(
+                          AppColors.relegation,
+                          _isKLeague
+                              ? tr('승강 플레이오프', 'Relegation play-off')
+                              : tr('강등', 'Relegation'),
+                        ),
                       ],
               ),
             ],
@@ -203,13 +218,10 @@ class _Legend extends StatelessWidget {
       Container(
         width: 10,
         height: 10,
-        decoration: ShapeDecoration(
-          color: color,
-          shape: gameShape(cut: 3, side: BorderSide.none),
-        ),
+        decoration: ShapeDecoration(color: color, shape: pill()),
       ),
       const SizedBox(width: 6),
-      Text(label, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+      Text(label, style: TextStyle(fontSize: 12, color: AppColors.muted)),
     ],
   );
 }

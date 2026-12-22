@@ -1,6 +1,7 @@
 // 이미지 프록시 + 선수 사진. 앱(특히 Flutter 웹)이 외부 이미지 서버의 CORS 에 막히지 않도록 우리 서버가 대신 받아서 준다.
 import fs from 'node:fs/promises';
 import { Router } from 'express';
+import sharp from 'sharp';
 import { findPlayerPhoto } from '../enrichers/theSportsDb.js';
 import { clubInfo, cutoutFile, kitPhoto, knownPlayer, photoKey } from '../playerIndex.js';
 import { readImage, writeImage } from '../imageCache.js';
@@ -10,7 +11,7 @@ import { config } from '../config.js';
 export const mediaRouter = Router();
 
 // 오픈 프록시가 되지 않도록 허용한 이미지 서버만
-const ALLOWED_HOSTS = [/^crests\.football-data\.org$/, /(^|\.)thesportsdb\.com$/, /^resources\.premierleague\.com$/, /^assets\.laliga\.com$/, /^assets\.bundesliga\.com$/, /^media-sdp\.legaseriea\.it$/, /^(commons|upload)\.wikimedia\.org$/, /^flagcdn\.com$/];
+const ALLOWED_HOSTS = [/^crests\.football-data\.org$/, /(^|\.)thesportsdb\.com$/, /^resources\.premierleague\.com$/, /^assets\.laliga\.com$/, /^assets\.bundesliga\.com$/, /^media-sdp\.legaseriea\.it$/, /^(commons|upload|thumb)\.wikimedia\.org$/, /^flagcdn\.com$/, /^www\.kleague\.com$/, /^d2tfp74nsbbrkr\.cloudfront\.net$/];
 const isAllowed = (u) => u.protocol === 'https:' && ALLOWED_HOSTS.some((re) => re.test(u.hostname));
 
 // 메모리 이미지 캐시 (최근 것 위주로 최대 MAX 개)
@@ -57,9 +58,17 @@ async function fetchImage(url) {
     err.status = 502;
     throw err;
   }
-  const img = { type, body: Buffer.from(await res.arrayBuffer()) };
+  const img = await shrink({ type, body: Buffer.from(await res.arrayBuffer()) });
   writeImage(url, img);
   return remember(url, img);
+}
+
+/** 큰 사진은 줄여서 보관한다 (K리그 공식 사진은 한 장에 최대 25MB) */
+async function shrink(img) {
+  if (img.body.length < 700_000 || !/png|jpe?g|webp/.test(img.type)) return img;
+  try {
+    return { type: 'image/webp', body: await sharp(img.body).resize({ height: 720, withoutEnlargement: true }).webp({ quality: 88 }).toBuffer() };
+  } catch { return img; }
 }
 
 function sendImage(res, img, maxAge = 604800) {

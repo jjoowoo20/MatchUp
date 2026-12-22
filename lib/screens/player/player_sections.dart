@@ -86,7 +86,7 @@ class _SpellRow extends StatelessWidget {
             if (s.team.crest != null)
               TeamCrest(s.team, size: 30)
             else
-              const SizedBox(
+              SizedBox(
                 width: 30,
                 child: Icon(
                   Icons.shield_outlined,
@@ -136,7 +136,7 @@ class _SpellRow extends StatelessWidget {
             if (record.isNotEmpty)
               Text(
                 record,
-                style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                style: TextStyle(color: AppColors.muted, fontSize: 12),
               ),
             const SizedBox(width: 16),
           ],
@@ -156,7 +156,7 @@ class _Tag extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
     decoration: ShapeDecoration(
       color: color.withValues(alpha: 0.15),
-      shape: gameShape(cut: 4, side: BorderSide.none),
+      shape: pill(),
     ),
     child: Text(
       label,
@@ -184,7 +184,7 @@ class InfoRows extends StatelessWidget {
                 width: 92,
                 child: Text(
                   label,
-                  style: const TextStyle(color: AppColors.muted, fontSize: 13),
+                  style: TextStyle(color: AppColors.muted, fontSize: 13),
                 ),
               ),
               Expanded(

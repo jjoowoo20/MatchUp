@@ -1,15 +1,18 @@
-// 세 리그 선수 명단 → 사진 주소(server/data/players.json)와 클럽 경력(careers.json)을 미리 모은다.
+// 전 리그 선수 명단 → 사진 주소(server/data/players.json)와 클럽 경력(careers.json)을 미리 모은다.
 // 선수를 볼 때마다 부르면 위키미디어 호출 한도에 걸려서, 한 번에 모아 두고 쓴다.
 // 이적 시장이 끝난 뒤 다시 실행하면 된다: npm run players:build   (10분 정도, .env 의 FOOTBALL_API_KEY 필요)
 //   npm run players:build -- --squads   TheSportsDB 에서 배경 없는 사진까지 구단별로 모음 (20분 정도)
 //   npm run players:build -- --resume   전에 모은 경력은 그대로 두고 새 선수만
 import fs from 'node:fs';
-import { config, LEAGUES } from '../src/config.js';
+import { BASE_LEAGUES as LEAGUES, config } from '../src/config.js';
 import { careers, photoKey, saveCareers, savePlayers, players as saved } from '../src/playerIndex.js';
 import { readInfobox } from '../src/enrichers/infobox.js';
 import { isNational, readStory } from '../src/enrichers/wikidata.js';
 import { words, sameName } from '../src/enrichers/names.js';
 
+const kLeague = (() => {
+  try { return JSON.parse(fs.readFileSync(new URL('../data/kleague.json', import.meta.url), 'utf8')).players; } catch { return []; }
+})();
 const RESUME = process.argv.includes('--resume');
 const UA = { 'User-Agent': 'FootballInfoApp/1.0 (student project)' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -61,6 +64,12 @@ for (const { code } of LEAGUES) {
       people.set(key, { ...saved[key], name: p.name, dob: p.dateOfBirth, team: t.id });
     }
   }
+}
+// K리그 명단은 공식 사이트에서 모아 둔 것 (npm run kleague:build)
+for (const p of kLeague) {
+  const key = photoKey(p.name, p.dateOfBirth);
+  teams.set(p.team, { id: p.team, name: '' });
+  people.set(key, { ...saved[key], name: p.name, dob: p.dateOfBirth, team: p.team });
 }
 console.log('선수', people.size, '구단', teams.size);
 

@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 
 import '../../app.dart';
-import '../../core/formatters.dart';
 import '../../core/labels.dart';
+import '../../core/app_mode.dart';
 import '../../core/theme.dart';
 import '../../models/match.dart';
 import '../../models/player.dart';
 import '../../models/standing.dart';
-import '../../models/team.dart';
 import '../../services/football_service.dart';
 import '../../widgets/async_view.dart';
 import '../../widgets/game_ui.dart';
+import '../../widgets/glow.dart';
 import '../../widgets/match_tile.dart';
 import '../../widgets/section.dart';
 import '../../widgets/team_crest.dart';
@@ -41,14 +41,25 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _load() {
     final now = DateTime.now();
-    _matches = _service.getMatches(
+    _matches = _loadMatches(now);
+    // 경기 목록이 실패하면 아래 섹션이 그려지지 않아 에러를 받을 곳이 없음 → 미리 처리됨으로 표시
+    _standings = _service.getStandings()..ignore();
+    _scorers = _service.getScorers(limit: 10)..ignore();
+  }
+
+  Future<List<Match>> _loadMatches(DateTime now) async {
+    final list = await _service.getMatches(
       // 챔피언스리그는 경기 간격이 길어서 넉넉하게 받는다
       from: now.subtract(const Duration(days: 21)),
       to: now.add(const Duration(days: 35)),
     );
-    // 경기 목록이 실패하면 아래 섹션이 그려지지 않아 에러를 받을 곳이 없음 → 미리 처리됨으로 표시
-    _standings = _service.getStandings()..ignore();
-    _scorers = _service.getScorers(limit: 10)..ignore();
+    if (list.any((m) => m.status == MatchStatus.finished)) return list;
+    // 시즌이 끝나 최근 경기가 없으면 지난 시즌의 마지막 경기들
+    final last = await _service.getMatches(
+      from: now.subtract(const Duration(days: 150)),
+      to: now,
+    );
+    return [...last, ...list];
   }
 
   Future<void> _refresh() async {
@@ -102,40 +113,33 @@ class _HomeScreenState extends State<HomeScreen> {
                   ..sort((a, b) => a.utcDate.compareTo(b.utcDate));
             final featured = live.isNotEmpty
                 ? live.first
-                : (upcoming.isNotEmpty ? upcoming.first : null);
+                : upcoming.firstOrNull ?? recent.firstOrNull; // 시즌이 끝났으면 마지막 경기
 
             return ListView(
-              padding: const EdgeInsets.only(bottom: 24),
+              padding: EdgeInsets.only(bottom: bottomSpace(context)),
               children: [
                 _HomeHeader(featured: featured),
                 if (live.length > 1) ...[
                   SectionHeader(tr('진행 중', 'Live now')),
-                  CardList(
-                    children: [for (final m in live.skip(1)) MatchTile(m)],
-                  ),
+                  MatchGrid(live.skip(1).toList()),
                 ],
-                SectionHeader(
-                  tr('다가오는 경기', 'Upcoming'),
-                  actionLabel: tr('일정', 'Fixtures'),
-                  onAction: () => mainTab.value = MainTabs.fixtures,
-                ),
-                if (upcoming.isEmpty)
-                  CardList(
-                    children: [
-                      EmptyView(tr('예정된 경기가 없습니다', 'No upcoming matches')),
-                    ],
-                  )
-                else
+                if (upcoming.isNotEmpty) ...[
+                  SectionHeader(
+                    tr('다가오는 경기', 'Upcoming'),
+                    actionLabel: tr('일정', 'Fixtures'),
+                    onAction: () => mainTab.value = MainTabs.fixtures,
+                  ),
                   SizedBox(
-                    height: 172,
+                    height: 214,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       itemCount: upcoming.length.clamp(0, 10),
                       separatorBuilder: (_, _) => const SizedBox(width: 10),
-                      itemBuilder: (_, i) => MatchCard(upcoming[i]),
+                      itemBuilder: (_, i) => MatchCard(upcoming[i], width: 300),
                     ),
                   ),
+                ],
                 SectionHeader(
                   tr('득점 TOP', 'Top scorers'),
                   actionLabel: tr('랭킹', 'Rankings'),
@@ -198,12 +202,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                   )
                 else
-                  CardList(
-                    children: [
-                      for (final m in recent.take(5))
-                        MatchTile(m, showDate: true),
-                    ],
-                  ),
+                  MatchGrid(recent.take(6).toList()),
                 SectionHeader(
                   tr('순위', 'Table'),
                   actionLabel: tr('전체 순위', 'Full table'),
@@ -234,151 +233,56 @@ class _HomeHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
     final f = featured;
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: AppColors.headerGradient,
-        border: Border(bottom: BorderSide(color: AppColors.accent, width: 2)),
-      ),
-      padding: EdgeInsets.fromLTRB(20, top + 16, 20, 22),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(5),
-                decoration: ShapeDecoration(
-                  color: AppColors.accent,
-                  shape: gameShape(cut: 6, side: BorderSide.none),
-                ),
-                child: const Icon(
-                  Icons.sports_soccer,
-                  color: AppColors.background,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Text('MATCHUP', style: AppText.hud(24)),
-              const Spacer(),
-              Text(
-                formatMatchDate(DateTime.now()),
-                style: const TextStyle(color: AppColors.muted, fontSize: 13),
-              ),
-              const SizedBox(width: 10),
-              const LangToggle(),
-            ],
-          ),
-          const SizedBox(height: 14),
-          const LeagueTabs(padding: EdgeInsets.zero),
-          if (f != null) ...[const SizedBox(height: 18), _FeaturedMatch(f)],
-        ],
-      ),
-    );
-  }
-}
-
-class _FeaturedMatch extends StatelessWidget {
-  const _FeaturedMatch(this.match);
-  final Match match;
-
-  @override
-  Widget build(BuildContext context) {
-    final isLive = match.status == MatchStatus.live;
-    Widget team(Team t) => Expanded(
-      child: InkWell(
-        onTap: () => TeamDetailScreen.open(context, t.id),
+    return Glow(
+      child: Padding(
+        padding: EdgeInsets.only(top: top + 18),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(height: 76, child: Center(child: TeamCrest(t, size: 68))),
-            const SizedBox(height: 8),
-            Text(
-              t.shortName.toUpperCase(),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppColors.ink,
-                fontWeight: FontWeight.w900,
-                fontStyle: FontStyle.italic,
-                letterSpacing: 0.5,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
-      decoration: ShapeDecoration(
-        color: Colors.black.withValues(alpha: 0.35),
-        shape: gameShape(
-          cut: 16,
-          side: BorderSide(
-            color: (isLive ? AppColors.live : AppColors.accent).withValues(
-              alpha: 0.6,
-            ),
-          ),
-        ),
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              if (isLive) ...[
-                Container(
-                  width: 7,
-                  height: 7,
-                  decoration: const BoxDecoration(
-                    color: AppColors.live,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 6),
-              ],
-              Text(
-                isLive ? 'LIVE' : 'NEXT MATCH',
-                style: AppText.caps.copyWith(
-                  color: isLive ? AppColors.live : AppColors.accent,
-                ),
-              ),
-              const Spacer(),
-              if (match.matchday != null)
-                Text('MATCHDAY ${match.matchday}', style: AppText.caps),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              team(match.homeTeam),
-              Column(
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Row(
                 children: [
-                  Text(
-                    isLive
-                        ? '${match.homeScore ?? 0} : ${match.awayScore ?? 0}'
-                        : 'VS',
-                    style: AppText.hud(
-                      isLive ? 34 : 30,
-                      color: isLive ? AppColors.ink : AppColors.accent,
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: AppMode.isDark
+                            ? const [Color(0xFF6BE0A8), Color(0xFF2C9BD6)]
+                            : const [Color(0xFF17A67C), Color(0xFF0B74B8)],
+                      ),
+                    ),
+                    child: Icon(
+                      Icons.sports_soccer,
+                      color: AppColors.onAccent,
+                      size: 24,
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  isLive
-                      ? MatchStatusBadge(match, onDark: true)
-                      : Text(
-                          '${formatMatchDate(match.utcDate)}\n${formatMatchTime(match.utcDate)}',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: AppColors.muted,
-                            fontSize: 12,
-                            height: 1.4,
-                          ),
-                        ),
+                  const SizedBox(width: 10),
+                  Text('MatchUp', style: AppText.hud(24)),
+                  const Spacer(),
+                  const TopActions(),
                 ],
               ),
-              team(match.awayTeam),
-            ],
-          ),
-        ],
+            ),
+            const SizedBox(height: 20),
+            const LeagueCircles(),
+            if (f != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 760),
+                    child: MatchCard(f, large: true),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -390,10 +294,10 @@ class _MiniStandings extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const head = AppText.caps;
+    final head = AppText.caps;
     return CardList(
       children: [
-        const Padding(
+        Padding(
           padding: EdgeInsets.fromLTRB(16, 12, 16, 8),
           child: Row(
             children: [
@@ -447,7 +351,7 @@ class _MiniStandings extends StatelessWidget {
                     child: Text(
                       '${s.playedGames}',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: AppColors.muted),
+                      style: TextStyle(color: AppColors.muted),
                     ),
                   ),
                   SizedBox(
@@ -455,7 +359,7 @@ class _MiniStandings extends StatelessWidget {
                     child: Text(
                       '${s.goalDifference > 0 ? '+' : ''}${s.goalDifference}',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: AppColors.muted),
+                      style: TextStyle(color: AppColors.muted),
                     ),
                   ),
                   SizedBox(

@@ -7,6 +7,7 @@ import '../../models/user.dart';
 import '../../services/auth_service.dart';
 import '../../services/favorites_service.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/glow.dart';
 import '../../widgets/section.dart';
 import '../../widgets/team_crest.dart';
 import '../auth/login_screen.dart';
@@ -27,13 +28,9 @@ class FavoritesScreen extends StatelessWidget {
       builder: (context, _) {
         final user = auth.user;
         return Scaffold(
-          appBar: AppBar(
-            title: Text(tr('즐겨찾기', 'Favorites')),
-            actions: [
-              const LangToggle(),
-              if (user != null) _AccountMenu(user),
-              if (user == null) const SizedBox(width: 12),
-            ],
+          appBar: glowAppBar(
+            title: tr('즐겨찾기', 'Favorites'),
+            actions: [if (user != null) _AccountMenu(user)],
           ),
           body: user == null
               ? const _LoginPrompt()
@@ -172,7 +169,7 @@ class _FavoritesListState extends State<_FavoritesList> {
             await _future;
           },
           child: ListView(
-            padding: const EdgeInsets.only(bottom: 24),
+            padding: EdgeInsets.only(bottom: bottomSpace(context)),
             children: [
               if (teams.isNotEmpty) ...[
                 SectionHeader(

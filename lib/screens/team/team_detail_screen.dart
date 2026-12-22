@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/config.dart';
+import '../../core/countries_ko.dart';
 import '../../core/labels.dart';
 import '../../core/theme.dart';
 import '../../models/favorite.dart';
@@ -82,7 +83,7 @@ class _TeamDetailScreenState extends State<TeamDetailScreen> {
           extendBodyBehindAppBar: data != null,
           appBar: AppBar(
             backgroundColor: data != null ? Colors.transparent : null,
-            foregroundColor: data != null ? Colors.white : null,
+
             actions: [
               if (data != null)
                 IconButton(
@@ -125,6 +126,12 @@ class _TeamBody extends StatelessWidget {
   final List<Match> recent;
   final void Function(Favorite) onFavoritePlayer;
 
+  /// 사진 위에서도 글자가 읽히게 배경색으로 번지는 그림자
+  static List<Shadow> get _halo => [
+    Shadow(color: AppColors.background, blurRadius: 10),
+    Shadow(color: AppColors.background, blurRadius: 24),
+  ];
+
   static const _positionOrder = ['GK', 'DF', 'MF', 'FW'];
   static Map<String, String> get _positionNames => {
     'GK': tr('골키퍼', 'Goalkeepers'),
@@ -149,6 +156,11 @@ class _TeamBody extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 24),
       children: [
         GradientHeader(
+          photo: detail.history?.photo,
+          photoFocus: detail.history?.focus ?? 0.4,
+          caption: detail.history == null
+              ? null
+              : _HistoryCaption(detail.history!),
           child: Column(
             children: [
               Container(
@@ -168,15 +180,18 @@ class _TeamBody extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               Text(
-                team.name.toUpperCase(),
+                team.name,
                 textAlign: TextAlign.center,
-                style: AppText.hud(24),
+                style: AppText.hud(24).copyWith(shadows: _halo),
               ),
               if (team.tla != null) ...[
                 const SizedBox(height: 6),
                 Text(
                   team.tla!,
-                  style: AppText.caps.copyWith(color: AppColors.accent),
+                  style: AppText.caps.copyWith(
+                    color: AppColors.accent,
+                    shadows: _halo,
+                  ),
                 ),
               ],
               const SizedBox(height: 14),
@@ -250,7 +265,7 @@ class _TeamBody extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   _positionNames[k] ?? tr('포지션 미등록', 'Position not listed'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.muted,
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
@@ -284,13 +299,7 @@ class _TeamBody extends StatelessWidget {
                         headlineLabel: p.shirtNumber == null ? null : 'NO.',
                         stats: [
                           ('AGE', _age(p.dateOfBirth)),
-                          (
-                            'NAT',
-                            (p.nationality ?? '-').characters
-                                .take(3)
-                                .toString()
-                                .toUpperCase(),
-                          ),
+                          ('NAT', countryCode(p.nationality)),
                         ],
                         badge: InkWell(
                           onTap: () => onFavoritePlayer(
@@ -340,7 +349,7 @@ class _TeamBody extends StatelessWidget {
                     'Line-up from ${lineup.date}',
               ),
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.muted, fontSize: 12),
+              style: TextStyle(color: AppColors.muted, fontSize: 12),
             ),
           ),
         ],
@@ -356,4 +365,48 @@ class _TeamBody extends StatelessWidget {
         now.month > d.month || (now.month == d.month && now.day >= d.day);
     return '${now.year - d.year - (had ? 0 : 1)}';
   }
+}
+
+/// 뒷배경 사진이 어떤 순간인지와 사진 출처
+class _HistoryCaption extends StatelessWidget {
+  const _HistoryCaption(this.history);
+  final ClubHistory history;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: BoxConstraints(
+      maxWidth: MediaQuery.sizeOf(context).width - 140,
+    ),
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: ShapeDecoration(
+        color: AppColors.background.withValues(alpha: 0.55),
+        shape: appShape(radius: 16, side: BorderSide.none),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Text(
+            history.title,
+            textAlign: TextAlign.end,
+            style: TextStyle(
+              color: AppColors.ink,
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            tr('사진 ${history.credit}', 'Photo ${history.credit}'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: AppColors.ink.withValues(alpha: 0.75),
+              fontSize: 10,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }

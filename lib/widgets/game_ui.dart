@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/app_mode.dart';
 import '../core/theme.dart';
 import '../models/team.dart';
 import 'team_crest.dart';
@@ -14,30 +15,47 @@ CardTier tierForRank(int rank) => switch (rank) {
   _ => CardTier.normal,
 };
 
-/// 등급별 카드 색
-({List<Color> bg, Color edge, Color ink}) _tierColors(CardTier t) =>
-    switch (t) {
-      CardTier.gold => (
-        bg: const [Color(0xFF5A4410), Color(0xFF2A1F08), Color(0xFF14100A)],
-        edge: AppColors.gold,
-        ink: const Color(0xFFFFE7A3),
+/// 등급별 카드 색 (bg 의 마지막 색이 아래 이름칸의 바탕)
+({List<Color> bg, Color edge, Color ink}) _tierColors(CardTier t) {
+  final dark = AppMode.isDark;
+  List<Color> bg(List<int> d, List<int> l) => [
+    for (final c in dark ? d : l) Color(c),
+  ];
+  return switch (t) {
+    CardTier.gold => (
+      bg: bg(
+        const [0xFF6A5114, 0xFF33260B, 0xFF171209],
+        const [0xFFFFF6D8, 0xFFFBE39A, 0xFFF3CF6B],
       ),
-      CardTier.silver => (
-        bg: const [Color(0xFF3E4756), Color(0xFF1E2430), Color(0xFF11151D)],
-        edge: AppColors.silver,
-        ink: const Color(0xFFEFF4FA),
+      edge: AppColors.gold,
+      ink: Color(dark ? 0xFFFFE7A3 : 0xFF463300),
+    ),
+    CardTier.silver => (
+      bg: bg(
+        const [0xFF475160, 0xFF232A36, 0xFF12171F],
+        const [0xFFFFFFFF, 0xFFE3EAF1, 0xFFCAD5E0],
       ),
-      CardTier.bronze => (
-        bg: const [Color(0xFF55331B), Color(0xFF29190E), Color(0xFF140D08)],
-        edge: AppColors.bronze,
-        ink: const Color(0xFFFFD2AE),
+      edge: AppColors.silver,
+      ink: Color(dark ? 0xFFEFF4FA : 0xFF23303C),
+    ),
+    CardTier.bronze => (
+      bg: bg(
+        const [0xFF63401F, 0xFF301D10, 0xFF160F09],
+        const [0xFFFFF0E2, 0xFFF6CFA8, 0xFFE8B283],
       ),
-      CardTier.normal => (
-        bg: const [Color(0xFF13324A), Color(0xFF0E1B2C), Color(0xFF0A111C)],
-        edge: AppColors.cyan,
-        ink: AppColors.ink,
+      edge: AppColors.bronze,
+      ink: Color(dark ? 0xFFFFD2AE : 0xFF47280E),
+    ),
+    CardTier.normal => (
+      bg: bg(
+        const [0xFF1F5A53, 0xFF14302D, 0xFF0B1514],
+        const [0xFFFFFFFF, 0xFFE2F5F1, 0xFFBFE6DE],
       ),
-    };
+      edge: AppColors.accent,
+      ink: AppColors.ink,
+    ),
+  };
+}
 
 /// 축구 게임풍 세로형 선수 카드.
 /// 왼쪽 위: 큰 숫자(핵심 기록) + 포지션 + 구단 엠블럼 / 오른쪽: 선수 사진 / 아래: 이름 + 기록 칸
@@ -89,14 +107,12 @@ class PlayerCard extends StatelessWidget {
     final height = width * 1.42;
     final s = width / 150; // 크기 비율
     final posColor = AppColors.position(position);
-    final shape = BeveledRectangleBorder(
-      borderRadius: BorderRadius.only(
-        topLeft: Radius.circular(18 * s),
-        topRight: Radius.circular(18 * s),
-        bottomLeft: Radius.circular(6 * s),
-        bottomRight: Radius.circular(6 * s),
+    final shape = appShape(
+      radius: 20 * s,
+      side: BorderSide(
+        color: c.edge.withValues(alpha: tier == CardTier.normal ? 0.3 : 0.8),
+        width: 1.2,
       ),
-      side: BorderSide(color: c.edge.withValues(alpha: 0.85), width: 1.4),
     );
 
     return SizedBox(
@@ -193,24 +209,22 @@ class PlayerCard extends StatelessWidget {
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          Colors.transparent,
-                          Colors.black.withValues(alpha: 0.75),
-                          Colors.black.withValues(alpha: 0.9),
+                          c.bg.last.withValues(alpha: 0),
+                          c.bg.last.withValues(alpha: 0.86),
+                          c.bg.last,
                         ],
                       ),
                     ),
                     child: Column(
                       children: [
                         Text(
-                          _shortName(displayName ?? name).toUpperCase(),
+                          _shortName(displayName ?? name),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: c.ink,
                             fontSize: 13 * s,
-                            fontWeight: FontWeight.w900,
-                            fontStyle: FontStyle.italic,
-                            letterSpacing: 0.6,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                         if (stats.isNotEmpty) ...[
@@ -306,15 +320,15 @@ class RankBadge extends StatelessWidget {
       1 => AppColors.gold,
       2 => AppColors.silver,
       3 => AppColors.bronze,
-      _ => AppColors.cyan,
+      _ => AppColors.accent,
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      decoration: ShapeDecoration(
-        color: color,
-        shape: gameShape(cut: 5, side: BorderSide.none),
+      decoration: ShapeDecoration(color: color, shape: pill()),
+      child: Text(
+        '$rank',
+        style: AppText.hud(12, color: const Color(0xFF101616)),
       ),
-      child: Text('$rank', style: AppText.hud(12, color: AppColors.background)),
     );
   }
 }
@@ -326,16 +340,17 @@ class StatBar extends StatelessWidget {
     required this.label,
     required this.value,
     required this.max,
-    this.color = AppColors.accent,
+    this.color,
   });
 
   final String label;
   final int value;
   final int max;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
+    final color = this.color ?? AppColors.accent;
     final ratio = max <= 0 ? 0.0 : (value / max).clamp(0.0, 1.0);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 7),
@@ -345,16 +360,12 @@ class StatBar extends StatelessWidget {
             width: 92,
             child: Text(
               label,
-              style: const TextStyle(color: AppColors.muted, fontSize: 13),
+              style: TextStyle(color: AppColors.muted, fontSize: 13),
             ),
           ),
           Expanded(
-            child: ClipPath(
-              clipper: const ShapeBorderClipper(
-                shape: BeveledRectangleBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(4)),
-                ),
-              ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(99),
               child: Stack(
                 children: [
                   Container(height: 10, color: AppColors.panelHigh),

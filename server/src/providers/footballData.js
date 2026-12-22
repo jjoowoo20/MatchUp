@@ -1,7 +1,7 @@
 // football-data.org v4 어댑터 (무료 티어에 프리미어리그, 챔피언스리그, 라리가 포함)
 // 문서: https://www.football-data.org/documentation/api
 import { cached } from '../cache.js';
-import { config, LEAGUES } from '../config.js';
+import { BASE_LEAGUES as LEAGUES, config } from '../config.js';
 import { createDiskCache } from '../diskCache.js';
 import { positionOf } from '../playerIndex.js';
 import { createWindowLimiter, within } from '../rateLimit.js';

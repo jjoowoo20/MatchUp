@@ -80,15 +80,15 @@ class _LoginScreenState extends State<LoginScreen> {
                         width: 76,
                         height: 76,
                         decoration: ShapeDecoration(
-                          gradient: AppColors.headerGradient,
-                          shape: gameShape(
-                            cut: 18,
-                            side: const BorderSide(color: AppColors.accent),
+                          gradient: LinearGradient(colors: AppColors.glow),
+                          shape: appShape(
+                            radius: 24,
+                            side: BorderSide(color: AppColors.accent),
                           ),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.sports_soccer,
-                          color: AppColors.accent,
+                          color: AppColors.background,
                           size: 40,
                         ),
                       ),

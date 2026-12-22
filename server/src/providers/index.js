@@ -1,5 +1,7 @@
 import { config } from '../config.js';
+import { isKLeaguePlayer, isKLeagueTeam } from '../kleagueClubs.js';
 import * as footballData from './footballData.js';
+import * as kLeague from './kLeague.js';
 import * as mock from './mock.js';
 import * as theSportsDb from './theSportsDb.js';
 
@@ -27,4 +29,19 @@ if (config.provider === 'football-data' && !config.apiKey) {
   throw new Error('FOOTBALL_API_KEY 가 비어 있습니다. .env 를 확인하세요.');
 }
 
-export const provider = providers[config.provider];
+const base = providers[config.provider];
+const forLeague = (league) => (league === 'KL1' ? kLeague : base);
+const forTeam = (id) => (isKLeagueTeam(id) ? kLeague : base);
+
+/** K리그는 공식 사이트, 나머지 리그는 위에서 고른 축구 API */
+export const provider = {
+  ...base,
+  getStandings: (league) => forLeague(league).getStandings(league),
+  getMatches: (league, range) => forLeague(league).getMatches(league, range),
+  getScorers: (league, options) => forLeague(league).getScorers(league, options),
+  getTeam: (id) => forTeam(id).getTeam(id),
+  getTeamMatches: (id, options) => forTeam(id).getTeamMatches(id, options),
+  getPlayer: (id, options) => (isKLeaguePlayer(id) ? kLeague : base).getPlayer(id, options),
+  getTeamSchedule: async (id) => forTeam(id).getTeamSchedule?.(id) ?? null,
+  lineupSources: base.lineupSources && (async () => ({ ...await base.lineupSources(), kLeague: await kLeague.lineupSource() })),
+};

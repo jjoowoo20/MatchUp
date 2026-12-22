@@ -7,7 +7,8 @@ import { flagOf } from '../enrichers/flags.js';
 import { findPlayerProfile } from '../enrichers/theSportsDb.js';
 import { lineupOf } from '../enrichers/lineups.js';
 import { playerBio, playerStory } from '../enrichers/wikidata.js';
-import { clubInfo, kitPhoto, knownPlayer } from '../playerIndex.js';
+import { clubHistory, clubInfo, kitPhoto, knownPlayer } from '../playerIndex.js';
+import { codeOf, crestOf, isKLeaguePlayer, isKLeagueTeam } from '../kleagueClubs.js';
 
 export const footballRouter = Router();
 const ttl = config.cacheTtlSeconds;
@@ -56,15 +57,17 @@ footballRouter.get('/teams/:id', async (req, res, next) => {
     const team = await cached(`team:${req.params.id}`, ttl * 10, () => provider.getTeam(req.params.id));
     const info = clubInfo[team.id];
     const lineup = lineupOf(team.id);
+    const history = clubHistory(team.id);
     res.json(info ? {
       ...team,
       lineup,
+      history,
       venue: info.venue[0],
       venueKo: info.venue[1],
       coach: info.coach?.name[0] ?? null,
       coachKo: info.coach?.name[1] ?? null,
       coachPhoto: Boolean(kitPhoto({ kit: info.coach?.photo })),
-    } : { ...team, lineup });
+    } : { ...team, lineup, history });
   } catch (e) { next(e); }
 });
 
@@ -79,7 +82,8 @@ footballRouter.get('/teams/:id/matches', async (req, res, next) => {
 
 /** 리그별 득점·도움 랭킹(50명)에 있는 이번 시즌 기록과 순위 */
 async function seasonByLeague(playerId) {
-  const rows = await Promise.all(LEAGUES.map(async ({ code }) => {
+  const leagues = LEAGUES.filter((l) => (l.code === 'KL1') === isKLeaguePlayer(playerId));
+  const rows = await Promise.all(leagues.map(async ({ code }) => {
     const list = await topScorers(code).catch(() => []);
     const s = list.find((x) => x.player.id === playerId);
     return s && {
@@ -103,7 +107,8 @@ function withCurrentClub(clubs, team) {
   if (at < 0) {
     list.push({ name: { en: team.name, ko: null }, teamId: team.id, from: null, to: null, ended: false, appearances: null, goals: null, loan: false, youth: false, current: true });
   }
-  return list;
+  // 우리 구단은 앱이 번호로 엠블럼을 찾는다. K리그 구단만 공식 엠블럼 주소를 준다
+  return list.map((c) => (c.teamId ? { ...c, crest: isKLeagueTeam(c.teamId) ? crestOf(codeOf(c.teamId)) : null } : c));
 }
 
 // GET /api/players/44?league=PL  (선수 상세: 기본 정보 + 시즌 기록 + 클럽 경력 + 대표팀 + 최근/다음 경기 + 프로필)
@@ -128,15 +133,15 @@ footballRouter.get('/players/:id', async (req, res, next) => {
     // football-data 무료 플랜은 선수 기록을 전부 0 으로 주기도 한다 → 출전 0 이면 득점 랭킹의 기록을 쓴다
     const stats = player.stats?.appearances ? player.stats : competitions.find((c) => c.league === league) ?? null;
 
-    const profile = found || story ? {
+    const profile = found || story || player.height ? {
       ...found,
-      height: story?.height ?? found?.height ?? null,
-      weight: story?.weight ?? found?.weight ?? null,
+      height: (player.height && `${player.height} cm`) ?? story?.height ?? found?.height ?? null,
+      weight: (player.weight && `${player.weight} kg`) ?? story?.weight ?? found?.weight ?? null,
       birthPlace: story?.birthPlace?.en ?? found?.birthPlace ?? null,
       birthPlaceKo: story?.birthPlace?.ko ?? null,
       description: bio?.en ?? found?.description ?? null,
       descriptionKo: bio?.ko ?? null,
-      source: [story && 'Wikidata · Wikipedia', found && 'TheSportsDB'].filter(Boolean).join(' · '),
+      source: [player.clubs && 'K LEAGUE', story && 'Wikidata · Wikipedia', found && 'TheSportsDB'].filter(Boolean).join(' · '),
     } : null;
 
     res.json({
@@ -145,7 +150,7 @@ footballRouter.get('/players/:id', async (req, res, next) => {
       stats,
       profile,
       competitions,
-      career: withCurrentClub(story?.clubs ?? [], player.team),
+      career: withCurrentClub(story?.clubs.some((c) => !c.youth) || !player.clubs ? story?.clubs ?? [] : [...story?.clubs ?? [], ...player.clubs], player.team),
       national: story?.national ?? [],
       awards: story?.awards ?? [],
       recentMatches: player.recentMatches?.length ? player.recentMatches : schedule?.recent ?? [],
