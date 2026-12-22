@@ -20,12 +20,12 @@ export const positionOf = (name, dateOfBirth) => positions[photoKey(name, dateOf
  *  football-data 자료가 오래돼서 이쪽을 먼저 쓴다. 감독이 바뀌면 이 파일을 고친다 */
 export const clubInfo = read(new URL('../data/clubs.json', import.meta.url));
 
-/** 구단 화면 뒷배경: 역사적인 순간 사진 { 구단 번호: { file: 위키미디어 파일 이름, title: [영어, 한국어], by: 작가, license, focus: 세로 중심(0 위 ~ 1 아래) } } */
+/** 구단 화면 뒷배경: 역사적인 순간 사진 { 구단 번호: { file: 위키미디어 파일 이름, title: [영어, 한국어], by: 작가, license, focus: 세로 중심(0 위 ~ 1 아래), width: 원본이 작을 때 받을 축소본 크기 } } */
 const history = read(new URL('../data/club-history.json', import.meta.url));
 export function clubHistory(teamId) {
   const h = history[teamId];
   return h ? {
-    photo: `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(h.file.replaceAll(' ', '_'))}?width=1600`,
+    photo: `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(h.file.replaceAll(' ', '_'))}?width=${h.width ?? 1600}`,
     title: h.title[0],
     titleKo: h.title[1],
     credit: [h.by, h.license].filter(Boolean).join(' · '),
