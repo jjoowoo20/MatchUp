@@ -18,6 +18,7 @@ import '../../widgets/team_crest.dart';
 import '../auth/require_login.dart';
 import '../player/player_detail_screen.dart';
 import 'lineup_pitch.dart';
+import '../../core/formatters.dart';
 import '../../core/i18n.dart';
 
 /// 구단 정보: 기본 정보 + 최근 경기 결과 + 포지션별 선수 명단
@@ -156,11 +157,7 @@ class _TeamBody extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 24),
       children: [
         GradientHeader(
-          photo: detail.history?.photo,
-          photoFocus: detail.history?.focus ?? 0.4,
-          caption: detail.history == null
-              ? null
-              : _HistoryCaption(detail.history!),
+          photo: detail.history,
           child: Column(
             children: [
               Container(
@@ -336,6 +333,7 @@ class _TeamBody extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: LineupPitch(
               lineup,
+              ratings: detail.ratings?.players ?? const {},
               onTapPlayer: (id) => PlayerDetailScreen.open(context, id),
             ),
           ),
@@ -343,11 +341,12 @@ class _TeamBody extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
             child: Text(
               tr(
-                '최근 ${lineup.matches}경기 중 ${lineup.used}경기에서 쓴 포메이션 · '
-                    '${lineup.date.replaceAll('-', '.')} 경기 선발',
-                'Used in ${lineup.used} of the last ${lineup.matches} matches · '
-                    'Line-up from ${lineup.date}',
-              ),
+                    '최근 ${lineup.matches}경기 중 ${lineup.used}경기에서 쓴 포메이션 · '
+                        '${lineup.date.replaceAll('-', '.')} 경기 선발',
+                    'Used in ${lineup.used} of the last ${lineup.matches} matches · '
+                        'Line-up from ${lineup.date}',
+                  ) +
+                  _ratingNote(detail.ratings),
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.muted, fontSize: 12),
             ),
@@ -355,6 +354,17 @@ class _TeamBody extends StatelessWidget {
         ],
       ],
     );
+  }
+
+  static String _ratingNote(MatchRatings? r) {
+    if (r == null) return '';
+    final day = formatMatchDate(r.date);
+    return r.official
+        ? tr('\n평점은 $day 경기 공식 평점', '\nOfficial ratings from $day')
+        : tr(
+            '\n평점은 $day 경기의 공식 기록(BPS)으로 계산한 점수',
+            '\nRatings calculated from official match stats (BPS), $day',
+          );
   }
 
   static String _age(String? dob) {
@@ -365,48 +375,4 @@ class _TeamBody extends StatelessWidget {
         now.month > d.month || (now.month == d.month && now.day >= d.day);
     return '${now.year - d.year - (had ? 0 : 1)}';
   }
-}
-
-/// 뒷배경 사진이 어떤 순간인지와 사진 출처
-class _HistoryCaption extends StatelessWidget {
-  const _HistoryCaption(this.history);
-  final ClubHistory history;
-
-  @override
-  Widget build(BuildContext context) => ConstrainedBox(
-    constraints: BoxConstraints(
-      maxWidth: MediaQuery.sizeOf(context).width - 140,
-    ),
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: ShapeDecoration(
-        color: AppColors.background.withValues(alpha: 0.55),
-        shape: appShape(radius: 16, side: BorderSide.none),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Text(
-            history.title,
-            textAlign: TextAlign.end,
-            style: TextStyle(
-              color: AppColors.ink,
-              fontSize: 13,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            tr('사진 ${history.credit}', 'Photo ${history.credit}'),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: AppColors.ink.withValues(alpha: 0.75),
-              fontSize: 10,
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
 }

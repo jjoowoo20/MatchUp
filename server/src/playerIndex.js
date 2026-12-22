@@ -22,8 +22,17 @@ export const clubInfo = read(new URL('../data/clubs.json', import.meta.url));
 
 /** 구단 화면 뒷배경: 역사적인 순간 사진 { 구단 번호: { file: 위키미디어 파일 이름, title: [영어, 한국어], by: 작가, license, focus: 세로 중심(0 위 ~ 1 아래), width: 원본이 작을 때 받을 축소본 크기 } } */
 const history = read(new URL('../data/club-history.json', import.meta.url));
-export function clubHistory(teamId) {
-  const h = history[teamId];
+/** 선수 화면 뒷배경: 세리머니 장면 { 위키데이터 번호: 위와 같은 모양 } */
+const moments = read(new URL('../data/player-moments.json', import.meta.url));
+export const clubHistory = (teamId) => heroPhoto(history[teamId]);
+export function playerMoment(known) {
+  // 세리에 A 는 공식 사이트에 선수마다 배경 없는 세리머니 사진이 있다 (주소는 유니폼 사진과 끝만 다르다)
+  if (known?.kit?.includes('media-sdp.legaseriea.it') && known.kit.endsWith('_left.webp')) {
+    return { photo: known.kit.replace('_left.webp', '_celeb.webp'), title: 'Goal celebration', titleKo: '세리머니', credit: 'Lega Serie A', focus: 0.5, cutout: true };
+  }
+  return heroPhoto(moments[known?.q]);
+}
+function heroPhoto(h) {
   return h ? {
     photo: `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(h.file.replaceAll(' ', '_'))}?width=${h.width ?? 1600}`,
     title: h.title[0],

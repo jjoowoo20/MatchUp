@@ -239,6 +239,7 @@ class _Header extends StatelessWidget {
     final dob = p.dateOfBirth == null ? null : formatApiDate(p.dateOfBirth!);
 
     return GradientHeader(
+      photo: p.photo,
       child: Column(
         children: [
           Row(

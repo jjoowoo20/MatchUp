@@ -6,8 +6,9 @@ import { provider } from '../providers/index.js';
 import { flagOf } from '../enrichers/flags.js';
 import { findPlayerProfile } from '../enrichers/theSportsDb.js';
 import { lineupOf } from '../enrichers/lineups.js';
+import { latestRatings } from '../enrichers/ratings.js';
 import { playerBio, playerStory } from '../enrichers/wikidata.js';
-import { clubHistory, clubInfo, kitPhoto, knownPlayer } from '../playerIndex.js';
+import { clubHistory, clubInfo, kitPhoto, knownPlayer, playerMoment } from '../playerIndex.js';
 import { codeOf, crestOf, isKLeaguePlayer, isKLeagueTeam } from '../kleagueClubs.js';
 
 export const footballRouter = Router();
@@ -58,16 +59,22 @@ footballRouter.get('/teams/:id', async (req, res, next) => {
     const info = clubInfo[team.id];
     const lineup = lineupOf(team.id);
     const history = clubHistory(team.id);
+    // 가장 최근 경기의 평점 (라인업의 이름 옆). 늦으면 이번에는 없이 보여준다
+    const ratings = lineup && await within((async () => {
+      const last = isKLeagueTeam(team.id) ? (await provider.getTeamMatches(team.id, { limit: 1 }))[0] : null;
+      return latestRatings(team, last);
+    })(), 4000);
     res.json(info ? {
       ...team,
       lineup,
+      ratings,
       history,
       venue: info.venue[0],
       venueKo: info.venue[1],
       coach: info.coach?.name[0] ?? null,
       coachKo: info.coach?.name[1] ?? null,
       coachPhoto: Boolean(kitPhoto({ kit: info.coach?.photo })),
-    } : { ...team, lineup, history });
+    } : { ...team, lineup, ratings, history });
   } catch (e) { next(e); }
 });
 
@@ -118,7 +125,8 @@ footballRouter.get('/players/:id', async (req, res, next) => {
     const league = (LEAGUES.find((l) => l.code === asked) ?? LEAGUES[0]).code;
     const player = await provider.getPlayer(req.params.id, { league });
 
-    const q = knownPlayer(player.name, player.dateOfBirth)?.q;
+    const known = knownPlayer(player.name, player.dateOfBirth);
+    const q = known?.q;
     const story = q ? playerStory(q) : null;
     const [competitions, bio, found, schedule] = await Promise.all([
       within(seasonByLeague(player.id), 5000).then((r) => r ?? []),
@@ -146,6 +154,7 @@ footballRouter.get('/players/:id', async (req, res, next) => {
 
     res.json({
       ...player,
+      moment: playerMoment(known),
       flag: player.nationality ? flagOf(player.nationality) : null,
       stats,
       profile,

@@ -1,27 +1,28 @@
 import '../core/i18n.dart';
+import 'hero_photo.dart';
 import 'lineup.dart';
 import 'player.dart';
 import 'team.dart';
 
-/// 구단의 역사적인 순간 사진 (구단 화면 뒷배경)
-class ClubHistory {
-  const ClubHistory({
-    required this.photo,
-    required this.title,
-    required this.credit,
-    required this.focus,
+/// 가장 최근 경기의 선수 평점
+class MatchRatings {
+  const MatchRatings({
+    required this.date,
+    required this.official,
+    required this.players,
   });
 
-  final String photo;
-  final String title; // "2014년 챔피언스리그 우승"
-  final String credit; // 작가 · 라이선스 (꼭 보여줘야 한다)
-  final double focus; // 사진의 세로 중심 (0 위 ~ 1 아래)
+  final DateTime date;
+  final bool official; // false = 공식 기록으로 계산한 점수
+  final Map<int, double> players; // 선수 번호 → 평점 (안 뛴 선수는 없음)
 
-  factory ClubHistory.fromJson(Map<String, dynamic> json) => ClubHistory(
-    photo: json['photo'] as String,
-    title: tr(json['titleKo'] as String, json['title'] as String),
-    credit: json['credit'] as String,
-    focus: (json['focus'] as num).toDouble(),
+  factory MatchRatings.fromJson(Map<String, dynamic> json) => MatchRatings(
+    date: DateTime.parse(json['date'] as String),
+    official: json['official'] == true,
+    players: {
+      for (final e in (json['players'] as Map<String, dynamic>).entries)
+        int.parse(e.key): (e.value as num).toDouble(),
+    },
   );
 }
 
@@ -37,6 +38,7 @@ class TeamDetail {
     this.hasCoachPhoto = false,
     this.lineup,
     this.history,
+    this.ratings,
   });
 
   final Team team;
@@ -48,7 +50,8 @@ class TeamDetail {
   final String? coachKo;
   final bool hasCoachPhoto;
   final Lineup? lineup;
-  final ClubHistory? history;
+  final HeroPhoto? history;
+  final MatchRatings? ratings;
 
   String? get displayVenue => I18n.isEn ? venue : venueKo ?? venue;
   String? get displayCoach => I18n.isEn ? coach : coachKo ?? coach;
@@ -67,8 +70,11 @@ class TeamDetail {
     lineup: json['lineup'] == null
         ? null
         : Lineup.fromJson(json['lineup'] as Map<String, dynamic>),
+    ratings: json['ratings'] == null
+        ? null
+        : MatchRatings.fromJson(json['ratings'] as Map<String, dynamic>),
     history: json['history'] == null
         ? null
-        : ClubHistory.fromJson(json['history'] as Map<String, dynamic>),
+        : HeroPhoto.fromJson(json['history'] as Map<String, dynamic>),
   );
 }

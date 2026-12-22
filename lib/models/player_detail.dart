@@ -1,4 +1,5 @@
 import 'career.dart';
+import 'hero_photo.dart';
 import 'match.dart';
 import 'team.dart';
 import '../core/i18n.dart';
@@ -18,6 +19,7 @@ class PlayerDetail {
     this.stats,
     this.profile,
     this.contractUntil,
+    this.photo,
     this.competitions = const [],
     this.career = const [],
     this.national = const [],
@@ -35,6 +37,7 @@ class PlayerDetail {
   final Team? team;
   final PlayerSeasonStats? stats; // 기록을 못 구하면 null
   final PlayerProfile? profile; // 위키데이터/TheSportsDB 보강 정보, 없으면 null
+  final HeroPhoto? photo; // 세리머니 장면 (없는 선수가 많다)
   final String? contractUntil; // "2029-06"
   final List<CompetitionStat> competitions; // 대회별 이번 시즌 기록
   final List<CareerSpell> career; // 클럽 경력 (오래된 순)
@@ -75,6 +78,9 @@ class PlayerDetail {
         ? null
         : PlayerProfile.fromJson(json['profile'] as Map<String, dynamic>),
     recentMatches: _list(json['recentMatches'], Match.fromJson),
+    photo: json['moment'] == null
+        ? null
+        : HeroPhoto.fromJson(json['moment'] as Map<String, dynamic>),
     contractUntil: json['contractUntil'] as String?,
     competitions: _list(json['competitions'], CompetitionStat.fromJson),
     career: _list(json['career'], CareerSpell.fromJson),

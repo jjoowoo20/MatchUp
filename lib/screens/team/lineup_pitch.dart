@@ -6,9 +6,15 @@ import '../../widgets/team_crest.dart';
 
 /// 축구장 위에 선발 11명을 세운 그림 (위쪽이 공격 방향)
 class LineupPitch extends StatelessWidget {
-  const LineupPitch(this.lineup, {super.key, required this.onTapPlayer});
+  const LineupPitch(
+    this.lineup, {
+    super.key,
+    required this.onTapPlayer,
+    this.ratings = const {},
+  });
 
   final Lineup lineup;
+  final Map<int, double> ratings; // 최근 경기 평점
   final void Function(int playerId) onTapPlayer;
 
   @override
@@ -64,6 +70,7 @@ class LineupPitch extends StatelessWidget {
                       child: _Spot(
                         p,
                         size: size,
+                        rating: ratings[p.id],
                         onTap: p.id == null ? null : () => onTapPlayer(p.id!),
                       ),
                     ),
@@ -77,10 +84,11 @@ class LineupPitch extends StatelessWidget {
 }
 
 class _Spot extends StatelessWidget {
-  const _Spot(this.player, {required this.size, this.onTap});
+  const _Spot(this.player, {required this.size, this.rating, this.onTap});
 
   final LineupPlayer player;
   final double size;
+  final double? rating;
   final VoidCallback? onTap;
 
   @override
@@ -136,21 +144,60 @@ class _Spot extends StatelessWidget {
               color: Colors.black.withValues(alpha: 0.6),
               borderRadius: BorderRadius.circular(3),
             ),
-            child: Text(
-              player.shortName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-              ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    player.shortName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                if (rating != null) ...[
+                  const SizedBox(width: 4),
+                  _Rating(rating!),
+                ],
+              ],
             ),
           ),
         ],
       ),
     );
   }
+}
+
+/// 평점: 높을수록 초록·파랑, 낮으면 주황·빨강
+class _Rating extends StatelessWidget {
+  const _Rating(this.value);
+  final double value;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+    decoration: ShapeDecoration(
+      color: switch (value) {
+        >= 8 => const Color(0xFF1E88E5),
+        >= 7 => const Color(0xFF1E9E5A),
+        >= 6 => const Color(0xFFB86E00),
+        _ => const Color(0xFFC93440),
+      },
+      shape: pill(),
+    ),
+    child: Text(
+      value.toStringAsFixed(1),
+      style: const TextStyle(
+        color: Colors.white,
+        fontSize: 10,
+        fontWeight: FontWeight.w800,
+      ),
+    ),
+  );
 }
 
 class _PitchLines extends CustomPainter {

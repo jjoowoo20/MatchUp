@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../core/app_mode.dart';
 import '../core/config.dart';
+import '../core/i18n.dart';
 import '../core/theme.dart';
+import '../models/hero_photo.dart';
 import 'glow.dart';
 
 /// 섹션 제목 + (선택) 오른쪽 "전체 보기" 버튼
@@ -96,19 +98,13 @@ class GradientHeader extends StatelessWidget {
     required this.child,
     this.bottomPadding = 20,
     this.photo,
-    this.photoFocus = 0.4,
-    this.caption,
   });
 
   final Widget child;
   final double bottomPadding;
 
   /// 뒷배경 사진 (없거나 못 받으면 빛 배경만)
-  final String? photo;
-  final double photoFocus;
-
-  /// 사진 설명과 출처
-  final Widget? caption;
+  final HeroPhoto? photo;
 
   @override
   Widget build(BuildContext context) {
@@ -118,7 +114,10 @@ class GradientHeader extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(20, top, 20, bottomPadding),
       child: child,
     );
+    final photo = this.photo;
     if (photo == null) return Glow(strength: 1.4, child: content);
+
+    if (photo.cutout) return _cutout(context, photo, content, top);
 
     // 사진 → 옅은 초록·파랑 빛 → 아래로 갈수록 배경색
     final bg = AppColors.background;
@@ -127,9 +126,9 @@ class GradientHeader extends StatelessWidget {
         const Positioned.fill(child: Glow(strength: 1.4, child: SizedBox())),
         Positioned.fill(
           child: Image.network(
-            AppConfig.imageUrl(photo!),
+            AppConfig.imageUrl(photo.photo),
             fit: BoxFit.cover,
-            alignment: Alignment(0, photoFocus * 2 - 1),
+            alignment: Alignment(0, photo.focus * 2 - 1),
             frameBuilder: (_, image, frame, _) => AnimatedOpacity(
               opacity: frame == null ? 0 : 1,
               duration: const Duration(milliseconds: 500),
@@ -163,12 +162,11 @@ class GradientHeader extends StatelessWidget {
                     ),
                   ),
                   // 사진이 나올 때만 설명도 보인다
-                  if (caption != null)
-                    Positioned(
-                      top: top - kToolbarHeight + 16,
-                      right: 64,
-                      child: caption!,
-                    ),
+                  Positioned(
+                    top: top - kToolbarHeight + 16,
+                    right: 64,
+                    child: _PhotoCaption(photo),
+                  ),
                 ],
               ),
             ),
@@ -179,6 +177,53 @@ class GradientHeader extends StatelessWidget {
       ],
     );
   }
+}
+
+/// 배경 없는 세리머니 사진을 오른쪽에 크게 세운 머리말
+Widget _cutout(
+  BuildContext context,
+  HeroPhoto photo,
+  Widget content,
+  double top,
+) {
+  final width = MediaQuery.sizeOf(context).width;
+  final narrow = width < 600; // 좁으면 이름 뒤로 옅게
+  return Stack(
+    children: [
+      const Positioned.fill(child: Glow(strength: 1.4, child: SizedBox())),
+      Positioned(
+        top: top - kToolbarHeight + 8,
+        bottom: 0,
+        right: narrow ? -width * 0.12 : width * 0.16,
+        width: narrow ? width * 0.8 : width * 0.42,
+        child: Opacity(
+          opacity: narrow ? 0.45 : 1,
+          child: ShaderMask(
+            // 아래쪽은 자연스럽게 사라지게
+            shaderCallback: (r) => const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              stops: [0.72, 1],
+              colors: [Colors.white, Colors.transparent],
+            ).createShader(r),
+            blendMode: BlendMode.dstIn,
+            child: Image.network(
+              AppConfig.imageUrl(photo.photo),
+              fit: BoxFit.contain,
+              alignment: Alignment.bottomCenter,
+              errorBuilder: (_, _, _) => const SizedBox(),
+            ),
+          ),
+        ),
+      ),
+      content,
+      Positioned(
+        top: top - kToolbarHeight + 16,
+        right: 64,
+        child: _PhotoCaption(photo),
+      ),
+    ],
+  );
 }
 
 /// 정보 칩 (히어로 헤더 위)
@@ -238,4 +283,48 @@ class HeaderChip extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 뒷배경 사진이 어떤 순간인지와 사진 출처
+class _PhotoCaption extends StatelessWidget {
+  const _PhotoCaption(this.photo);
+  final HeroPhoto photo;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: BoxConstraints(
+      maxWidth: MediaQuery.sizeOf(context).width - 140,
+    ),
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: ShapeDecoration(
+        color: AppColors.background.withValues(alpha: 0.55),
+        shape: appShape(radius: 16, side: BorderSide.none),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Text(
+            photo.title,
+            textAlign: TextAlign.end,
+            style: TextStyle(
+              color: AppColors.ink,
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            tr('사진 ${photo.credit}', 'Photo ${photo.credit}'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: AppColors.ink.withValues(alpha: 0.75),
+              fontSize: 10,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
