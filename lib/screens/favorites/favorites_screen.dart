@@ -205,7 +205,6 @@ class _FavoritesListState extends State<_FavoritesList> {
                           name: f.name,
                           colorSeed: f.targetId,
                           size: 46,
-                          photoUrl: f.imageUrl,
                         ),
                         title: Text(
                           displayPlayerName(f.name),

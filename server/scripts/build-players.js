@@ -80,7 +80,7 @@ await each(chunk([...byDob.keys()], 40), 2, async (dobs) => {
       if (score > (p.score ?? 0)) {
         p.score = score;
         const q = row.p.value.split('/').pop();
-        const img = row.img && `${row.img.value.replace(/^http:/, 'https:')}?width=500`;
+        const img = row.img?.value.includes('/Special:FilePath/') && `${row.img.value.replace(/^http:/, 'https:')}?width=500`;
         p.img = img || (q === p.q ? p.img : undefined); // 전에 찾아 둔 사진은 유지
         p.q = q;
       }
@@ -97,8 +97,8 @@ const write = () => {
   try { cache = JSON.parse(fs.readFileSync(new URL('../.cache/photos.json', import.meta.url), 'utf8')); } catch { /* 없음 */ }
   const out = {};
   for (const [key, p] of [...people].sort(([a], [b]) => (a < b ? -1 : 1))) {
-    const cut = p.photo ?? (cache[key]?.url?.includes('thesportsdb') ? cache[key].url : undefined);
-    if (p.q || p.img || cut) out[key] = { q: p.q, photo: cut, img: p.img };
+    const cut = p.photo ?? (cache[key]?.url?.includes('/cutout/') ? cache[key].url : undefined);
+    if (p.q || p.img || p.kit || cut) out[key] = { q: p.q, kit: p.kit, photo: cut, img: p.img };
   }
   savePlayers(out);
   const ok = (p) => out[photoKey(p.name, p.dob)];
@@ -244,7 +244,7 @@ if (process.argv.includes('--squads')) {
       const list = found ? (await api(`/lookup_all_players.php?id=${found.idTeam}`)).player ?? [] : [];
       let n = 0;
       for (const x of list) {
-        const url = x.strCutout || x.strThumb || x.strRender;
+        const url = x.strCutout || x.strRender;
         const p = all.find((y) => y.dob === x.dateBorn && sameName(y.name, x.strPlayer));
         if (p && url && !p.photo) { p.photo = url; n++; }
       }

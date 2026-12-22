@@ -7,7 +7,7 @@ const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '.cach
 const FILE = path.join(DIR, 'photos.json');
 const FOUND_TTL = 30 * 24 * 60 * 60 * 1000; // 찾은 사진: 30일
 // 사진 찾는 방법을 바꾸면 올린다 → 예전에 못 찾은 선수를 바로 다시 찾음
-const LOOKUP_VERSION = 2;
+const LOOKUP_VERSION = 3;
 const MISS_TTL = 3 * 24 * 60 * 60 * 1000; // 못 찾은 선수: 3일 뒤 다시 시도
 
 let entries = {};
@@ -31,6 +31,7 @@ function saveSoon() {
 export function getCachedPhoto(key) {
   const e = entries[key];
   if (!e) return undefined;
+  if (e.url && !e.url.includes('/cutout/') && !e.url.includes('/render/')) return undefined; // 예전에 저장한 일반 사진
   if (!e.url && e.v !== LOOKUP_VERSION) return undefined;
   const ttl = e.url ? FOUND_TTL : MISS_TTL;
   if (Date.now() - e.at > ttl) return undefined;

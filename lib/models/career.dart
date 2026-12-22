@@ -38,7 +38,7 @@ class CareerSpell {
         name: name,
         shortName: name,
         crest: teamId == null
-            ? null
+            ? json['crest'] as String?
             : 'https://crests.football-data.org/$teamId.png',
       ),
       teamId: teamId,

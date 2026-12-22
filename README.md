@@ -54,6 +54,7 @@ flutter run
 
 ```
 Flutter 앱 ──▶ Node.js 서버 ──▶ football-data.org       경기, 순위, 득점, 명단
+                           ├──▶ 프리미어리그 · 라리가 · UEFA  이번 시즌 선수 사진
                            ├──▶ TheSportsDB            선수 사진, 주발
                            ├──▶ Wikidata · Wikipedia   클럽 경력, 수상, 소개, 사진
                            └──▶ MySQL                  사용자, 즐겨찾기
@@ -67,7 +68,7 @@ Flutter 앱 ──▶ Node.js 서버 ──▶ football-data.org       경기, �
 | `lib/core` | 테마, 언어, 리그, 한글 이름 |
 | `server/src/routes` | API 주소 |
 | `server/src/providers`, `enrichers` | 외부 축구 데이터 연결 |
-| `server/data` | 미리 모아 둔 선수 사진 주소와 경력 |
+| `server/data` | 미리 모아 둔 선수 사진 주소와 경력, 배경을 지운 사진(`cutouts`) |
 
 <details>
 <summary>서버 API 목록</summary>
@@ -88,12 +89,13 @@ Flutter 앱 ──▶ Node.js 서버 ──▶ football-data.org       경기, �
 
 ## 관리
 
-- **이적 시장이 끝나면**: `server` 에서 `npm run players:build` (선수 사진과 경력 갱신)
+- **이적 시장이 끝나면**: `server` 에서 `npm run players:build` (선수 사진과 경력 갱신). 이어서 `npm run players:photos` 로 이번 시즌 유니폼 사진을 찾고, `server/scripts/cut-photos.py` 로 배경을 지운다 (공식 사진은 저작권 때문에 저장소에 없고 `.cache` 에만 저장된다)
 - **리그 추가**: `server/src/config.js` 의 `ALL_LEAGUES` 와 `lib/core/league.dart` 에 같은 코드를 추가
+- **경력 구단 로고 추가**: `server/data/club-crests.json` 에 `"위키데이터 번호": "로고 주소"`
 - **한글 이름 추가**: `lib/core/names_ko.dart`, `lib/core/names_ko_players.dart`
 
 ## 데이터 출처
 
 [football-data.org](https://www.football-data.org) · [TheSportsDB](https://www.thesportsdb.com) · [Wikidata](https://www.wikidata.org) · [Wikipedia](https://www.wikipedia.org) · [Wikimedia Commons](https://commons.wikimedia.org)
 
-학습용 프로젝트다. 구단 엠블럼과 선수 사진의 권리는 각 소유자에게 있고, 공개 배포하려면 위키미디어 사진의 작가·라이선스 표시가 필요하다.
+학습용 프로젝트다. 구단 엠블럼과 선수 사진의 권리는 각 소유자에게 있고, `server/data/cutouts` 의 사진은 위키미디어 커먼스 사진에서 배경을 지우고 자른 것으로, 작가와 라이선스는 [CREDITS.csv](server/data/cutouts/CREDITS.csv) 에 있다. 사진 라이선스는 원본을 따른다.

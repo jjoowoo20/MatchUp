@@ -254,7 +254,6 @@ class _TeamBody extends StatelessWidget {
                         position: k,
                         team: team,
                         dateOfBirth: p.dateOfBirth,
-                        photoUrl: p.photo,
                         headline: p.shirtNumber?.toString(),
                         headlineLabel: p.shirtNumber == null ? null : 'NO.',
                         stats: [
@@ -273,7 +272,6 @@ class _TeamBody extends StatelessWidget {
                               type: FavoriteType.player,
                               targetId: p.id,
                               name: p.name,
-                              imageUrl: p.photo,
                             ),
                           ),
                           child: Padding(

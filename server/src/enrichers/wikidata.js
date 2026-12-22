@@ -1,7 +1,7 @@
 // 위키데이터 + 위키백과 - 클럽 경력, 대표팀, 수상, 키/출생지, 소개글 (키 필요 없음)
 // 경력은 scripts/build-players.js 가 미리 모아 둔 server/data/careers.json 에서 읽고, 소개글만 그때그때 받는다.
 import { createDiskCache } from '../diskCache.js';
-import { careers } from '../playerIndex.js';
+import { careers, clubCrests } from '../playerIndex.js';
 
 const UA = { 'User-Agent': 'FootballInfoApp/1.0 (student project)' };
 const LOAN = 'Q2914547';
@@ -113,6 +113,7 @@ export function playerStory(q) {
     .map((x) => ({
       name: x.name,
       teamId: x.national ? null : careers.clubs[x.id] ?? (x.youth ? sameClub(x.name)?.team : null) ?? null,
+      crest: x.national ? null : clubCrests[x.id] ?? clubCrests[`~${x.name.en}`] ?? null,
       from: x.from ?? null,
       to: x.to ?? null,
       ended: Boolean(x.ended || (useBox && x.to)),

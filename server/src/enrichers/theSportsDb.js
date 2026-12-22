@@ -66,7 +66,8 @@ async function searchPlayer({ name, dateOfBirth }) {
     : candidates.find((p) => normalize(p.strPlayer) === normalize(name)) ?? null;
 }
 
-const photoOf = (p) => orNull(p.strCutout) ?? orNull(p.strThumb) ?? orNull(p.strRender);
+// 배경 없는 사진만 (strThumb 은 경기장에서 찍은 네모 사진이라 카드에 안 어울린다)
+const photoOf = (p) => orNull(p.strCutout) ?? orNull(p.strRender);
 
 /** 선수 얼굴 사진 URL. 없으면 null, 네트워크 오류면 undefined(캐시하지 말 것) */
 export async function findPlayerPhoto({ name, dateOfBirth }) {
@@ -99,7 +100,7 @@ export async function findPlayerProfile({ name, dateOfBirth }) {
 
   const detail = (await request(`/lookupplayer.php?id=${match.idPlayer}`, { optional: true })).players?.[0] ?? match;
   return {
-    photo: orNull(detail.strCutout) ?? orNull(detail.strThumb),
+    photo: photoOf(detail),
     height: orNull(detail.strHeight),
     weight: orNull(detail.strWeight),
     birthPlace: orNull(detail.strBirthLocation),

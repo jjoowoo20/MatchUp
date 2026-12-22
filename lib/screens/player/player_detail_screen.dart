@@ -46,12 +46,7 @@ class _PlayerDetailScreenState extends State<PlayerDetailScreen> {
     final messenger = ScaffoldMessenger.of(context);
     try {
       await _favorites.add(
-        Favorite(
-          type: FavoriteType.player,
-          targetId: p.id,
-          name: p.name,
-          imageUrl: p.profile?.photo,
-        ),
+        Favorite(type: FavoriteType.player, targetId: p.id, name: p.name),
       );
       messenger.showSnackBar(
         SnackBar(
@@ -256,7 +251,6 @@ class _Header extends StatelessWidget {
                 position: pos,
                 team: p.team,
                 dateOfBirth: dob,
-                photoUrl: p.profile?.photo,
                 headline: p.shirtNumber == null ? null : '${p.shirtNumber}',
                 headlineLabel: p.shirtNumber == null ? null : 'NO.',
                 tier: CardTier.gold,

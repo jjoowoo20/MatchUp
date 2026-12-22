@@ -1,5 +1,5 @@
 // 미리 모아 둔 선수 정보 (server/data/players.json, scripts/build-players.js 가 만든다)
-// { "이름|생년월일": { q: 위키데이터 번호, photo: 배경 없는 사진, img: 위키미디어 사진 } }
+// { "이름|생년월일": { q: 위키데이터 번호, kit: 현 소속팀 유니폼을 입은 공식 사진(주소 또는 "uefa:번호"), photo: 배경 없는 사진, img: 위키미디어 사진 } }
 import fs from 'node:fs';
 
 const FILE = new URL('../data/players.json', import.meta.url);
@@ -12,8 +12,30 @@ export const players = read(FILE);
 const CAREERS = new URL('../data/careers.json', import.meta.url);
 export const careers = { clubs: {}, labels: {}, pages: {}, stories: {}, ...read(CAREERS) };
 
+/** 경력에 나오는 다른 구단 로고 { "위키데이터 번호" 또는 "~이름": 주소 }. 빠진 구단은 이 파일에 직접 추가하면 된다 */
+export const clubCrests = read(new URL('../data/club-crests.json', import.meta.url));
+
 export const photoKey = (name, dateOfBirth) => `${name.toLowerCase()}|${dateOfBirth ?? ''}`;
-export const knownPlayer = (name, dateOfBirth) => players[photoKey(name, dateOfBirth)] ?? null;
+// 즐겨찾기처럼 생년월일을 모르면, 이름이 같은 선수가 한 명일 때만
+const byName = Map.groupBy(Object.keys(players), (key) => key.slice(0, key.indexOf('|')));
+export function knownPlayer(name, dateOfBirth) {
+  if (dateOfBirth) return players[photoKey(name, dateOfBirth)] ?? null;
+  const keys = byName.get(name.toLowerCase()) ?? [];
+  return keys.length === 1 ? players[keys[0]] : null;
+}
+
+// 공식 프로필 사진이 없는 선수: 위키미디어 사진에서 배경을 지운 것 (scripts/cut-photos.py 가 만든다)
+const CUTOUTS = new URL('../data/cutouts/', import.meta.url);
+const cutouts = new Set((() => { try { return fs.readdirSync(CUTOUTS); } catch { return []; } })());
+// UEFA 공식 사진은 흰 배경을 지워서 쓴다. 저작권이 있어 커밋하지 않고 .cache 에만 둔다 (scripts/official-photos.js)
+const OFFICIAL = new URL('../.cache/official/', import.meta.url);
+/** 현 소속팀 유니폼 사진: { url } 또는 { file }, 없으면 null */
+export function kitPhoto(known) {
+  if (known?.kit?.startsWith('https:')) return { url: known.kit };
+  const file = known?.kit && new URL(`${known.kit.replace('uefa:', '')}.webp`, OFFICIAL);
+  return file && fs.existsSync(file) ? { file } : null;
+}
+export const cutoutFile = (q) => (q && cutouts.has(`${q}.webp`) ? new URL(`${q}.webp`, CUTOUTS) : null);
 
 export function savePlayers(data) {
   fs.mkdirSync(new URL('../data/', import.meta.url), { recursive: true });
