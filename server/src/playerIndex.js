@@ -12,6 +12,10 @@ export const players = read(FILE);
 const CAREERS = new URL('../data/careers.json', import.meta.url);
 export const careers = { clubs: {}, labels: {}, pages: {}, stories: {}, ...read(CAREERS) };
 
+const positions = read(new URL('../data/positions.json', import.meta.url));
+/** football-data 에 포지션이 비어 있는 선수(주로 유스)의 포지션 */
+export const positionOf = (name, dateOfBirth) => positions[photoKey(name, dateOfBirth?.slice(0, 10))] ?? null;
+
 /** 지금 경기장과 감독 { 구단 번호: { venue: [영어, 한국어], coach: { name: [영어, 한국어], photo } | null } }
  *  football-data 자료가 오래돼서 이쪽을 먼저 쓴다. 감독이 바뀌면 이 파일을 고친다 */
 export const clubInfo = read(new URL('../data/clubs.json', import.meta.url));

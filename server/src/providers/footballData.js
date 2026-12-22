@@ -3,6 +3,7 @@
 import { cached } from '../cache.js';
 import { config, LEAGUES } from '../config.js';
 import { createDiskCache } from '../diskCache.js';
+import { positionOf } from '../playerIndex.js';
 import { createWindowLimiter, within } from '../rateLimit.js';
 
 const BASE_URL = 'https://api.football-data.org/v4';
@@ -89,7 +90,7 @@ const seasonMatches = (league) => cached(`fd:season:${league}`, 45, async () => 
 const toPlayer = (p) => ({
   id: p.id,
   name: p.name,
-  position: p.position ?? p.section ?? null,
+  position: p.position ?? p.section ?? positionOf(p.name, p.dateOfBirth),
   nationality: p.nationality ?? null,
   dateOfBirth: p.dateOfBirth ?? null,
 });
@@ -157,13 +158,7 @@ export async function getTeam(teamId) {
     venue: t.venue ?? null,
     founded: t.founded ?? null,
     coach: t.coach?.name ?? null,
-    squad: (t.squad ?? []).map((p) => ({
-      id: p.id,
-      name: p.name,
-      position: p.position ?? null,
-      nationality: p.nationality ?? null,
-      dateOfBirth: p.dateOfBirth ?? null,
-    })),
+    squad: (t.squad ?? []).map(toPlayer),
   };
 }
 
@@ -181,7 +176,7 @@ export async function getPlayer(playerId) {
   const team = known?.team ?? (p.currentTeam ? toTeam(p.currentTeam) : null);
   return {
     ...toPlayer(p ?? known),
-    position: p?.position ?? known?.position ?? p?.section ?? null,
+    position: p?.position ?? known?.position ?? p?.section ?? positionOf(p?.name ?? known.name, p?.dateOfBirth),
     shirtNumber: p?.currentTeam?.id === team?.id ? p?.shirtNumber ?? null : null,
     team,
     contractUntil: p?.currentTeam?.id === team?.id ? p?.currentTeam?.contract?.until ?? null : null,

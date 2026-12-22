@@ -241,10 +241,14 @@ class _TeamBody extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
             child: Row(
               children: [
-                Text(k, style: AppText.hud(16, color: AppColors.position(k))),
+                Text(
+                  // 1군 명단에 막 올라온 유스 선수는 포지션이 비어 있을 때가 있다
+                  k == '-' ? tr('유스', 'YOUTH') : k,
+                  style: AppText.hud(16, color: AppColors.position(k)),
+                ),
                 const SizedBox(width: 8),
                 Text(
-                  _positionNames[k] ?? '',
+                  _positionNames[k] ?? tr('포지션 미등록', 'Position not listed'),
                   style: const TextStyle(
                     color: AppColors.muted,
                     fontWeight: FontWeight.w700,
@@ -272,7 +276,7 @@ class _TeamBody extends StatelessWidget {
                         width: w,
                         name: p.name,
                         displayName: p.displayName,
-                        position: k,
+                        position: k == '-' ? '' : k,
                         team: team,
                         dateOfBirth: p.dateOfBirth,
                         headline: p.shirtNumber?.toString(),
