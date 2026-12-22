@@ -6,6 +6,7 @@ import { favoritesRouter } from './routes/favorites.js';
 import { authRouter } from './routes/auth.js';
 import { mediaRouter } from './routes/media.js';
 import { pool } from './db.js';
+import { lineupsAreOld, refreshLineups } from './enrichers/lineups.js';
 import { provider } from './providers/index.js';
 
 const app = express();
@@ -38,7 +39,10 @@ app.listen(config.port, async () => {
       : `- 축구 데이터: ${config.provider} (실제 데이터)`,
   );
   // 이번 시즌 경기를 미리 받아 둔다 (기다리지 않음)
-  provider.warmUp?.().catch((e) => console.warn('- 미리 받기 실패:', e.message));
+  provider.warmUp?.().then(async () => {
+    // 라인업이 3일 이상 지났으면 새로 받는다 (2~3분, 그동안은 전 자료로 보인다)
+    if (provider.lineupSources && lineupsAreOld()) await refreshLineups(await provider.lineupSources());
+  }).catch((e) => console.warn('- 미리 받기 실패:', e.message));
   try {
     await pool.query('SELECT 1 FROM users LIMIT 1');
     console.log('- DB: 연결 OK (로그인/즐겨찾기 사용 가능)');

@@ -5,6 +5,7 @@ import { cached } from '../cache.js';
 import { provider } from '../providers/index.js';
 import { flagOf } from '../enrichers/flags.js';
 import { findPlayerProfile } from '../enrichers/theSportsDb.js';
+import { lineupOf } from '../enrichers/lineups.js';
 import { playerBio, playerStory } from '../enrichers/wikidata.js';
 import { clubInfo, kitPhoto, knownPlayer } from '../playerIndex.js';
 
@@ -54,14 +55,16 @@ footballRouter.get('/teams/:id', async (req, res, next) => {
   try {
     const team = await cached(`team:${req.params.id}`, ttl * 10, () => provider.getTeam(req.params.id));
     const info = clubInfo[team.id];
+    const lineup = lineupOf(team.id);
     res.json(info ? {
       ...team,
+      lineup,
       venue: info.venue[0],
       venueKo: info.venue[1],
       coach: info.coach?.name[0] ?? null,
       coachKo: info.coach?.name[1] ?? null,
       coachPhoto: Boolean(kitPhoto({ kit: info.coach?.photo })),
-    } : team);
+    } : { ...team, lineup });
   } catch (e) { next(e); }
 });
 

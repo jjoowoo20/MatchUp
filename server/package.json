@@ -9,7 +9,8 @@
     "dev": "node --watch src/index.js",
     "db:init": "node scripts/init-db.js",
     "players:build": "node scripts/build-players.js",
-    "players:photos": "node scripts/official-photos.js"
+    "players:photos": "node scripts/official-photos.js",
+    "lineups:build": "node scripts/build-lineups.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

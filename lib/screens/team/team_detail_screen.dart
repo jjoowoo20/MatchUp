@@ -16,6 +16,7 @@ import '../../widgets/section.dart';
 import '../../widgets/team_crest.dart';
 import '../auth/require_login.dart';
 import '../player/player_detail_screen.dart';
+import 'lineup_pitch.dart';
 import '../../core/i18n.dart';
 
 /// 구단 정보: 기본 정보 + 최근 경기 결과 + 포지션별 선수 명단
@@ -317,6 +318,31 @@ class _TeamBody extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
+        ],
+        if (detail.lineup case final lineup?) ...[
+          SectionHeader(
+            tr('포메이션 ${lineup.formation}', 'Formation ${lineup.formation}'),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: LineupPitch(
+              lineup,
+              onTapPlayer: (id) => PlayerDetailScreen.open(context, id),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+            child: Text(
+              tr(
+                '최근 ${lineup.matches}경기 중 ${lineup.used}경기에서 쓴 포메이션 · '
+                    '${lineup.date.replaceAll('-', '.')} 경기 선발',
+                'Used in ${lineup.used} of the last ${lineup.matches} matches · '
+                    'Line-up from ${lineup.date}',
+              ),
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppColors.muted, fontSize: 12),
+            ),
+          ),
         ],
       ],
     );

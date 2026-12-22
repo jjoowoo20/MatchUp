@@ -1,0 +1,189 @@
+import 'package:flutter/material.dart';
+
+import '../../core/theme.dart';
+import '../../models/lineup.dart';
+import '../../widgets/team_crest.dart';
+
+/// 축구장 위에 선발 11명을 세운 그림 (위쪽이 공격 방향)
+class LineupPitch extends StatelessWidget {
+  const LineupPitch(this.lineup, {super.key, required this.onTapPlayer});
+
+  final Lineup lineup;
+  final void Function(int playerId) onTapPlayer;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 600),
+        child: AspectRatio(
+          aspectRatio: 0.82,
+          child: Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: ShapeDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFF0F3B2A), Color(0xFF0A2219)],
+              ),
+              shape: gameShape(
+                cut: 14,
+                side: BorderSide(
+                  color: AppColors.accent.withValues(alpha: 0.4),
+                ),
+              ),
+            ),
+            child: CustomPaint(
+              painter: _PitchLines(),
+              child: LayoutBuilder(builder: _players),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _players(BuildContext context, BoxConstraints c) {
+    final rows = lineup.rows;
+    final widest = rows.fold(1, (m, r) => r.length > m ? r.length : m);
+    // 한 줄에 5명이어도 겹치지 않는 크기
+    final cell = c.maxWidth / (widest < 4 ? 4 : widest);
+    final rowHeight = c.maxHeight / rows.length;
+    // 이름표(약 20) 자리를 빼고 줄 높이 안에
+    final size = (cell * 0.86).clamp(34.0, (rowHeight - 24).clamp(34.0, 84.0));
+    return Column(
+      children: [
+        for (final row in rows.reversed)
+          SizedBox(
+            height: rowHeight,
+            child: Row(
+              children: [
+                for (final p in row)
+                  Expanded(
+                    child: Center(
+                      child: _Spot(
+                        p,
+                        size: size,
+                        onTap: p.id == null ? null : () => onTapPlayer(p.id!),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _Spot extends StatelessWidget {
+  const _Spot(this.player, {required this.size, this.onTap});
+
+  final LineupPlayer player;
+  final double size;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              // 상체 사진이 이름표 위에 서 있는 모양. 사진이 없으면 동그란 이니셜
+              SizedBox.square(
+                dimension: size,
+                child: PlayerPhoto(
+                  name: player.name,
+                  dateOfBirth: player.dateOfBirth,
+                  fit: BoxFit.contain,
+                  alignment: Alignment.bottomCenter,
+                  fallback: Center(
+                    child: InitialAvatar(
+                      name: player.name,
+                      colorSeed: player.id ?? 0,
+                      size: size * 0.8,
+                      dateOfBirth: player.dateOfBirth,
+                    ),
+                  ),
+                ),
+              ),
+              if (player.number != null)
+                Positioned(
+                  right: -2,
+                  bottom: 2,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 5),
+                    decoration: ShapeDecoration(
+                      color: AppColors.accent,
+                      shape: gameShape(cut: 3, side: BorderSide.none),
+                    ),
+                    child: Text(
+                      '${player.number}',
+                      style: AppText.hud(11, color: AppColors.background),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.6),
+              borderRadius: BorderRadius.circular(3),
+            ),
+            child: Text(
+              player.shortName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PitchLines extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size s) {
+    final stripe = Paint()..color = Colors.white.withValues(alpha: 0.025);
+    for (var i = 0; i < 10; i += 2) {
+      canvas.drawRect(
+        Rect.fromLTWH(0, s.height * i / 10, s.width, s.height / 10),
+        stripe,
+      );
+    }
+    final line = Paint()
+      ..color = Colors.white.withValues(alpha: 0.22)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4;
+    const m = 12.0;
+    final field = Rect.fromLTRB(m, m, s.width - m, s.height - m);
+    canvas.drawRect(field, line);
+    canvas.drawLine(field.centerLeft, field.centerRight, line);
+    canvas.drawCircle(field.center, s.width * 0.14, line);
+    for (final top in [true, false]) {
+      Rect box(double w, double h) => Rect.fromLTWH(
+        s.width / 2 - s.width * w / 2,
+        top ? field.top : field.bottom - s.height * h,
+        s.width * w,
+        s.height * h,
+      );
+      canvas.drawRect(box(0.52, 0.13), line);
+      canvas.drawRect(box(0.24, 0.05), line);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PitchLines old) => false;
+}

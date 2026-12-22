@@ -129,6 +129,19 @@ export async function getTeamSchedule(teamId) {
   };
 }
 
+/** 라인업을 만들 때 쓰는 구단별 명단과 라리가 경기 */
+export async function lineupSources() {
+  const rosters = new Map();
+  for (const l of LEAGUES) {
+    for (const p of (await squads(l.code)).values()) {
+      const list = rosters.get(p.team.id) ?? rosters.set(p.team.id, []).get(p.team.id);
+      if (!list.some((x) => x.id === p.id)) list.push(p);
+    }
+  }
+  const played = (await seasonMatches('PL')).filter((m) => m.status === 'FINISHED').map((m) => m.matchday);
+  return { rosters, laligaMatches: await seasonMatches('PD'), premierWeek: Math.max(0, ...played) };
+}
+
 /** 서버를 켤 때 리그별 경기와 명단을 미리 받아 둔다 */
 export async function warmUp() {
   for (const load of [seasonMatches, squads]) for (const l of LEAGUES) await load(l.code).catch((e) => console.warn('[football-data]', e.message));

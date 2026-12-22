@@ -16,7 +16,7 @@
 
 - 리그별 경기 일정, 스코어, 순위, 득점·도움 랭킹 (실제 데이터)
 - 선수 정보: 시즌 기록, 클럽·대표팀 경력 연표, 프로필, 수상, 다음/최근 경기
-- 구단 정보와 선수 명단
+- 구단 정보, 감독, 선수 명단, 포메이션과 주전 라인업
 - 한국어 / 영어 전환 (구단·선수 이름 포함)
 - 로그인, 즐겨찾기
 
@@ -91,6 +91,7 @@ Flutter 앱 ──▶ Node.js 서버 ──▶ football-data.org       경기, �
 
 - **이적 시장이 끝나면**: `server` 에서 `npm run players:build` (선수 사진과 경력 갱신). 이어서 `npm run players:photos` 로 이번 시즌 유니폼 사진을 찾고, `server/scripts/cut-photos.py` 로 배경을 지운다 (공식 사진은 저작권 때문에 저장소에 없고 `.cache` 에만 저장된다)
 - **리그 추가**: `server/src/config.js` 의 `ALL_LEAGUES` 와 `lib/core/league.dart` 에 같은 코드를 추가
+- **포메이션·라인업**: 최근 5경기의 실제 선발로 만든다. 자료가 3일 이상 지나면 서버를 켤 때 새로 받고, `npm run lineups:build` 로 직접 받을 수도 있다
 - **감독·경기장이 바뀌면**: `server/data/clubs.json` 에서 이름(영어, 한국어)과 감독 사진 주소를 수정
 - **경력 구단 로고 추가**: `server/data/club-crests.json` 에 `"위키데이터 번호": "로고 주소"`
 - **한글 이름 추가**: `lib/core/names_ko.dart`, `lib/core/names_ko_players.dart`
