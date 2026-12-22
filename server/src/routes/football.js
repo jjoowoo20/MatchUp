@@ -6,7 +6,7 @@ import { provider } from '../providers/index.js';
 import { flagOf } from '../enrichers/flags.js';
 import { findPlayerProfile } from '../enrichers/theSportsDb.js';
 import { lineupOf } from '../enrichers/lineups.js';
-import { latestRatings } from '../enrichers/ratings.js';
+import { latestRatings, ratingLeague } from '../enrichers/ratings.js';
 import { playerBio, playerStory } from '../enrichers/wikidata.js';
 import { clubHistory, clubInfo, kitPhoto, knownPlayer, playerMoment } from '../playerIndex.js';
 import { codeOf, crestOf, isKLeaguePlayer, isKLeagueTeam } from '../kleagueClubs.js';
@@ -61,9 +61,11 @@ footballRouter.get('/teams/:id', async (req, res, next) => {
     const history = clubHistory(team.id);
     // 가장 최근 경기의 평점 (라인업의 이름 옆). 늦으면 이번에는 없이 보여준다
     const ratings = lineup && await within((async () => {
-      const last = isKLeagueTeam(team.id) ? (await provider.getTeamMatches(team.id, { limit: 1 }))[0] : null;
+      const league = ratingLeague(team.id);
+      const last = league && (await provider.getMatches(league, {}))
+        .findLast((m) => m.status === 'FINISHED' && (m.homeTeam.id === team.id || m.awayTeam.id === team.id));
       return latestRatings(team, last);
-    })(), 4000);
+    })(), 7000);
     res.json(info ? {
       ...team,
       lineup,

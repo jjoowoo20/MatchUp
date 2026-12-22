@@ -16,7 +16,7 @@ const SEASON = 2026;
 const GAMES = 5;
 const MAX_AGE = 3 * 24 * 3600 * 1000;
 const UA = { 'User-Agent': 'FootballInfoApp/1.0 (student project)' };
-const SERIE_A = 'https://api-sdp.legaseriea.it/v1/serie-a/football/seasons/serie-a%3A%3AFootball_Season%3A%3Aed7fdc2a3e7b408b942ec177b7b956b5'; // 2026-27
+export const SERIE_A = 'https://api-sdp.legaseriea.it/v1/serie-a/football/seasons/serie-a%3A%3AFootball_Season%3A%3Aed7fdc2a3e7b408b942ec177b7b956b5'; // 2026-27
 const PREMIER = 'https://sdp-prem-prod.premier-league-prod.pulselive.com/api';
 
 let data = [read(CACHE), read(DATA)].filter(Boolean).sort((a, b) => b.at - a.at)[0] ?? { at: 0, teams: {} };
@@ -31,7 +31,7 @@ async function get(url, type = 'json') {
 }
 
 /** 외부 선수 → 우리 선수. 유니폼 사진 주소에 들어 있는 번호가 가장 확실하고, 없으면 같은 구단 안에서 이름으로 */
-function matcher(roster) {
+export function matcher(roster) {
   const list = roster.map((p) => ({ ...p, kit: known[photoKey(p.name, p.dateOfBirth?.slice(0, 10))]?.kit ?? '' }));
   const byKit = (id) => id && list.find((p) => p.kit.endsWith(`/${id}.png`) || p.kit === `uefa:${id}` || p.kit.includes(`/p${id}/`) || (id.length > 8 && p.kit.includes(id)));
   const byName = (names) => {

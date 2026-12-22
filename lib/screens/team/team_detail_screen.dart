@@ -361,9 +361,14 @@ class _TeamBody extends StatelessWidget {
     final day = formatMatchDate(r.date);
     return r.official
         ? tr('\n평점은 $day 경기 공식 평점', '\nOfficial ratings from $day')
+        : r.basic
+        ? tr(
+            '\n평점은 $day 경기의 골·도움·카드·실점 등 기본 기록으로 계산한 점수',
+            '\nRatings calculated from goals, assists, cards and goals conceded, $day',
+          )
         : tr(
-            '\n평점은 $day 경기의 공식 기록(BPS)으로 계산한 점수',
-            '\nRatings calculated from official match stats (BPS), $day',
+            '\n평점은 $day 경기의 공식 기록으로 계산한 점수',
+            '\nRatings calculated from official match data, $day',
           );
   }
 
