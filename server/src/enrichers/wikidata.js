@@ -1,6 +1,7 @@
 // 위키데이터 + 위키백과 - 클럽 경력, 대표팀, 수상, 키/출생지, 소개글 (키 필요 없음)
 // 경력은 scripts/build-players.js 가 미리 모아 둔 server/data/careers.json 에서 읽고, 소개글만 그때그때 받는다.
 import { createDiskCache } from '../diskCache.js';
+import { flagOf } from './flags.js';
 import { careers, clubCrests } from '../playerIndex.js';
 
 const UA = { 'User-Agent': 'FootballInfoApp/1.0 (student project)' };
@@ -104,7 +105,7 @@ export function playerStory(q) {
     const [id, ko] = careers.pages[x.page] ?? [];
     const label = id ? careers.labels[id] : null;
     // 대표팀은 "France U19" 같은 표시 이름보다 문서 제목이 정확하다
-    return { ...x, id, name: { en: x.national ? x.page ?? x.name : x.name, ko: x.national ? ko : withReserve(x.name, ko ?? label?.[1] ?? koClub(x.name)) } };
+    return { ...x, id, name: { en: (x.national ? x.page ?? x.name : x.name).replace(/^\[+/, ''), ko: x.national ? ko : withReserve(x.name, ko ?? label?.[1] ?? koClub(x.name)) } };
   });
   const fromData = s.spells.map((x) => ({ ...x, name: nameOf(x.id) })).filter((x) => x.name)
     .map((x) => ({ ...x, national: isNational(x.name.en) }));
@@ -113,7 +114,7 @@ export function playerStory(q) {
     .map((x) => ({
       name: x.name,
       teamId: x.national ? null : careers.clubs[x.id] ?? (x.youth ? sameClub(x.name)?.team : null) ?? null,
-      crest: x.national ? null : clubCrests[x.id] ?? clubCrests[`~${x.name.en}`] ?? null,
+      crest: x.national ? flagOf(x.name.en) : clubCrests[x.id] ?? clubCrests[`~${x.name.en}`] ?? null,
       from: x.from ?? null,
       to: x.to ?? null,
       ended: Boolean(x.ended || (useBox && x.to)),

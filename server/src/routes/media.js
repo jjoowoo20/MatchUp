@@ -10,7 +10,7 @@ import { config } from '../config.js';
 export const mediaRouter = Router();
 
 // 오픈 프록시가 되지 않도록 허용한 이미지 서버만
-const ALLOWED_HOSTS = [/^crests\.football-data\.org$/, /(^|\.)thesportsdb\.com$/, /^resources\.premierleague\.com$/, /^assets\.laliga\.com$/, /^(commons|upload)\.wikimedia\.org$/];
+const ALLOWED_HOSTS = [/^crests\.football-data\.org$/, /(^|\.)thesportsdb\.com$/, /^resources\.premierleague\.com$/, /^assets\.laliga\.com$/, /^(commons|upload)\.wikimedia\.org$/, /^flagcdn\.com$/];
 const isAllowed = (u) => u.protocol === 'https:' && ALLOWED_HOSTS.some((re) => re.test(u.hostname));
 
 // 메모리 이미지 캐시 (최근 것 위주로 최대 MAX 개)

@@ -4,6 +4,12 @@ import 'i18n.dart';
 String displayCountry(String name) => tr(_countries[name] ?? name, name);
 
 const _countries = <String, String>{
+  'Aruba': '아루바',
+  'Suriname': '수리남',
+  'Catalonia': '카탈루냐',
+  'Galicia': '갈리시아',
+  'Basque Country': '바스크',
+  'Andalusia': '안달루시아',
   'Albania': '알바니아',
   'Algeria': '알제리',
   'Angola': '앙골라',
