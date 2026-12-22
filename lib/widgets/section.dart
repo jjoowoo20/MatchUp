@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/config.dart';
 import '../core/i18n.dart';
 import '../core/theme.dart';
 
@@ -136,12 +137,16 @@ class GradientHeader extends StatelessWidget {
 
 /// 정보 칩 (히어로 헤더 위)
 class HeaderChip extends StatelessWidget {
-  const HeaderChip(this.label, {super.key, this.icon});
+  const HeaderChip(this.label, {super.key, this.icon, this.image});
   final String label;
   final IconData? icon;
+  final String? image; // 아이콘 대신 보일 작은 그림 (국기). 못 받으면 아이콘
 
   @override
   Widget build(BuildContext context) {
+    final mark = icon == null
+        ? null
+        : Icon(icon, size: 14, color: AppColors.accent);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: ShapeDecoration(
@@ -154,8 +159,18 @@ class HeaderChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[
-            Icon(icon, size: 14, color: AppColors.accent),
+          if (image != null) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(2),
+              child: Image.network(
+                AppConfig.imageUrl(image!),
+                height: 14,
+                errorBuilder: (_, _, _) => mark ?? const SizedBox(),
+              ),
+            ),
+            const SizedBox(width: 7),
+          ] else if (mark != null) ...[
+            mark,
             const SizedBox(width: 6),
           ],
           Text(

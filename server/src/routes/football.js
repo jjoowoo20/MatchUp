@@ -3,6 +3,7 @@ import { config, LEAGUES } from '../config.js';
 import { within } from '../rateLimit.js';
 import { cached } from '../cache.js';
 import { provider } from '../providers/index.js';
+import { flagOf } from '../enrichers/flags.js';
 import { findPlayerProfile } from '../enrichers/theSportsDb.js';
 import { playerBio, playerStory } from '../enrichers/wikidata.js';
 import { knownPlayer } from '../playerIndex.js';
@@ -128,6 +129,7 @@ footballRouter.get('/players/:id', async (req, res, next) => {
 
     res.json({
       ...player,
+      flag: player.nationality ? flagOf(player.nationality) : null,
       stats,
       profile,
       competitions,

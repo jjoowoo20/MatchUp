@@ -11,6 +11,7 @@ class PlayerDetail {
     required this.recentMatches,
     this.position,
     this.nationality,
+    this.flag,
     this.dateOfBirth,
     this.shirtNumber,
     this.team,
@@ -28,6 +29,7 @@ class PlayerDetail {
   final String name;
   final String? position;
   final String? nationality;
+  final String? flag; // 국기 이미지 주소
   final DateTime? dateOfBirth;
   final int? shirtNumber;
   final Team? team;
@@ -58,6 +60,7 @@ class PlayerDetail {
     name: json['name'] as String,
     position: json['position'] as String?,
     nationality: json['nationality'] as String?,
+    flag: json['flag'] as String?,
     dateOfBirth: json['dateOfBirth'] == null
         ? null
         : DateTime.tryParse(json['dateOfBirth'] as String),

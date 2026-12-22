@@ -323,7 +323,11 @@ class _Header extends StatelessWidget {
                 runSpacing: 8,
                 children: [
                   for (final (icon, label) in info)
-                    HeaderChip(label, icon: icon),
+                    HeaderChip(
+                      label,
+                      icon: icon,
+                      image: icon == Icons.flag_outlined ? p.flag : null,
+                    ),
                 ],
               ),
             ),

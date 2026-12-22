@@ -246,6 +246,8 @@ const CODES = {
   "Trinidad and Tobago": 'tt',
   "Tunisia": 'tn',
   "Turkey": 'tr',
+  "Turkiye": 'tr',
+  "USA": 'us',
   "Turkish": 'tr',
   "Turkmenistan": 'tm',
   "Turks and Caicos Islands": 'tc',
