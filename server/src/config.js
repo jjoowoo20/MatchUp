@@ -34,9 +34,13 @@ if (config.jwtSecret.length < 32) {
   );
 }
 
-// 지원 리그 목록. 리그를 늘릴 때는 여기에 추가만 하면 됨.
-export const LEAGUES = [
+// 지원 리그 목록. 리그를 늘릴 때는 여기와 앱의 lib/core/league.dart 에 추가.
+const ALL_LEAGUES = [
   { code: 'PL', name: 'Premier League', country: 'England' },
-  // { code: 'PD', name: 'La Liga', country: 'Spain' },
-  // { code: 'CL', name: 'UEFA Champions League', country: 'Europe' },
+  { code: 'CL', name: 'UEFA Champions League', country: 'Europe' },
+  { code: 'PD', name: 'La Liga', country: 'Spain' },
 ];
+// 키 없이 쓰는 데이터(thesportsdb, mock)는 프리미어리그만 지원
+export const LEAGUES = config.provider === 'football-data'
+  ? ALL_LEAGUES
+  : ALL_LEAGUES.filter((l) => l.code === 'PL');

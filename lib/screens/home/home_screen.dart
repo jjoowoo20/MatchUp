@@ -17,6 +17,7 @@ import '../../widgets/team_crest.dart';
 import '../player/player_detail_screen.dart';
 import '../team/team_detail_screen.dart';
 import '../../core/i18n.dart';
+import '../../widgets/league_tabs.dart';
 
 /// 홈: 주요 경기(진행 중 or 다음 경기) / 다가오는 경기 / 득점 TOP / 최근 결과 / 순위 TOP 5
 class HomeScreen extends StatefulWidget {
@@ -41,8 +42,9 @@ class _HomeScreenState extends State<HomeScreen> {
   void _load() {
     final now = DateTime.now();
     _matches = _service.getMatches(
-      from: now.subtract(const Duration(days: 7)),
-      to: now.add(const Duration(days: 7)),
+      // 챔피언스리그는 경기 간격이 길어서 넉넉하게 받는다
+      from: now.subtract(const Duration(days: 21)),
+      to: now.add(const Duration(days: 35)),
     );
     // 경기 목록이 실패하면 아래 섹션이 그려지지 않아 에러를 받을 곳이 없음 → 미리 처리됨으로 표시
     _standings = _service.getStandings()..ignore();
@@ -266,11 +268,8 @@ class _HomeHeader extends StatelessWidget {
               const LangToggle(),
             ],
           ),
-          const SizedBox(height: 6),
-          Text(
-            'PREMIER LEAGUE',
-            style: AppText.caps.copyWith(color: AppColors.accent),
-          ),
+          const SizedBox(height: 14),
+          const LeagueTabs(padding: EdgeInsets.zero),
           if (f != null) ...[const SizedBox(height: 18), _FeaturedMatch(f)],
         ],
       ),

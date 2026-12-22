@@ -8,6 +8,8 @@ import '../../widgets/section.dart';
 import '../../widgets/team_crest.dart';
 import '../team/team_detail_screen.dart';
 import '../../core/i18n.dart';
+import '../../core/league.dart';
+import '../../widgets/league_tabs.dart';
 
 /// 리그 순위표: 순위, 경기수, 승/무/패, 득실차, 승점 + 유럽대항전/강등권 표시
 class StandingsScreen extends StatefulWidget {
@@ -17,8 +19,18 @@ class StandingsScreen extends StatefulWidget {
   State<StandingsScreen> createState() => _StandingsScreenState();
 }
 
-/// 순위 구역 (EPL 기준: 1~4 챔스, 5 유로파, 하위 3팀 강등)
+bool get _isChampionsLeague =>
+    LeagueState.current.value == League.championsLeague;
+
+/// 순위 구역
+/// - 리그: 1~4 챔스, 5 유로파, 하위 3팀 강등
+/// - 챔피언스리그: 1~8 16강 직행, 9~24 플레이오프, 25위부터 탈락
 Color? _zoneColor(int position, int total) {
+  if (_isChampionsLeague) {
+    if (position <= 8) return AppColors.championsLeague;
+    if (position <= 24) return AppColors.europaLeague;
+    return AppColors.relegation;
+  }
   if (position <= 4) return AppColors.championsLeague;
   if (position == 5) return AppColors.europaLeague;
   if (total >= 10 && position > total - 3) return AppColors.relegation;
@@ -35,6 +47,7 @@ class _StandingsScreenState extends State<StandingsScreen> {
       appBar: AppBar(
         title: Text(tr('리그 순위', 'League table')),
         actions: const [LangToggle(), SizedBox(width: 12)],
+        bottom: const LeagueTabs(),
       ),
       body: AsyncView<List<Standing>>(
         future: _future,
@@ -68,14 +81,29 @@ class _StandingsScreenState extends State<StandingsScreen> {
               Wrap(
                 spacing: 16,
                 runSpacing: 8,
-                children: [
-                  _Legend(
-                    AppColors.championsLeague,
-                    tr('챔피언스리그', 'Champions League'),
-                  ),
-                  _Legend(AppColors.europaLeague, tr('유로파리그', 'Europa League')),
-                  _Legend(AppColors.relegation, tr('강등', 'Relegation')),
-                ],
+                children: _isChampionsLeague
+                    ? [
+                        _Legend(
+                          AppColors.championsLeague,
+                          tr('16강 직행', 'Round of 16'),
+                        ),
+                        _Legend(
+                          AppColors.europaLeague,
+                          tr('16강 플레이오프', 'Knockout play-offs'),
+                        ),
+                        _Legend(AppColors.relegation, tr('탈락', 'Eliminated')),
+                      ]
+                    : [
+                        _Legend(
+                          AppColors.championsLeague,
+                          tr('챔피언스리그', 'Champions League'),
+                        ),
+                        _Legend(
+                          AppColors.europaLeague,
+                          tr('유로파리그', 'Europa League'),
+                        ),
+                        _Legend(AppColors.relegation, tr('강등', 'Relegation')),
+                      ],
               ),
             ],
           ),

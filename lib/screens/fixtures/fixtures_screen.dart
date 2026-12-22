@@ -8,6 +8,7 @@ import '../../widgets/async_view.dart';
 import '../../widgets/match_tile.dart';
 import '../../widgets/section.dart';
 import '../../core/i18n.dart';
+import '../../widgets/league_tabs.dart';
 
 /// 경기 일정: 주 단위로 이동하며 날짜별 경기 일정 및 스코어
 class FixturesScreen extends StatefulWidget {
@@ -41,6 +42,32 @@ class _FixturesScreenState extends State<FixturesScreen> {
     _load();
   });
 
+  /// 보고 있는 주 다음에 있는 가장 가까운 경기 주로 이동
+  Future<void> _goToNextMatch() async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final next = await _service.getMatches(
+        from: _weekEnd.add(const Duration(days: 1)),
+        to: _weekEnd.add(const Duration(days: 90)),
+      );
+      if (!mounted) return;
+      if (next.isEmpty) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(tr('예정된 경기가 없습니다', 'No upcoming matches'))),
+        );
+        return;
+      }
+      final first = next
+          .map((m) => DateUtils.dateOnly(m.utcDate.toLocal()))
+          .reduce((a, b) => a.isBefore(b) ? a : b);
+      _setWeek(
+        DateTime(first.year, first.month, first.day - first.weekday + 1),
+      );
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isThisWeek = _weekStart == _thisWeek;
@@ -56,6 +83,7 @@ class _FixturesScreenState extends State<FixturesScreen> {
             ),
           const SizedBox(width: 8),
         ],
+        bottom: const LeagueTabs(),
       ),
       body: Column(
         children: [
@@ -103,9 +131,11 @@ class _FixturesScreenState extends State<FixturesScreen> {
               onRetry: () => setState(_load),
               builder: (context, matches) {
                 if (matches.isEmpty) {
-                  return EmptyView(
-                    tr('이번 주에는 경기가 없습니다', 'No matches this week'),
+                  return MessageView(
                     icon: Icons.event_busy,
+                    title: tr('이 주에는 경기가 없습니다', 'No matches this week'),
+                    actionLabel: tr('다음 경기 보기', 'Go to next match'),
+                    onAction: _goToNextMatch,
                   );
                 }
                 final byDate = <DateTime, List<Match>>{};

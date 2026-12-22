@@ -7,6 +7,9 @@ import { findPlayerProfile } from '../enrichers/theSportsDb.js';
 export const footballRouter = Router();
 const ttl = config.cacheTtlSeconds;
 
+// 화면마다 필요한 인원이 달라도 API 는 한 번만 부르도록 항상 50명을 받아 둔다
+const topScorers = (league) => cached(`scorers:${league}`, ttl * 5, () => provider.getScorers(league, { limit: 50 }), { staleSeconds: 3600 });
+
 // 지원하지 않는 리그 코드는 막기
 footballRouter.param('league', (req, res, next, code) => {
   const league = LEAGUES.find((l) => l.code === code.toUpperCase());
@@ -21,7 +24,7 @@ footballRouter.get('/leagues', (req, res) => res.json(LEAGUES));
 // GET /api/leagues/PL/standings
 footballRouter.get('/leagues/:league/standings', async (req, res, next) => {
   try {
-    res.json(await cached(`standings:${req.league}`, ttl, () => provider.getStandings(req.league)));
+    res.json(await cached(`standings:${req.league}`, ttl, () => provider.getStandings(req.league), { staleSeconds: 600 }));
   } catch (e) { next(e); }
 });
 
@@ -38,8 +41,7 @@ footballRouter.get('/leagues/:league/matches', async (req, res, next) => {
 footballRouter.get('/leagues/:league/scorers', async (req, res, next) => {
   try {
     const limit = Math.min(Number(req.query.limit) || 20, 50);
-    res.json(await cached(`scorers:${req.league}:${limit}`, ttl, () =>
-      provider.getScorers(req.league, { limit })));
+    res.json((await topScorers(req.league)).slice(0, limit));
   } catch (e) { next(e); }
 });
 
@@ -62,14 +64,15 @@ footballRouter.get('/teams/:id/matches', async (req, res, next) => {
 // GET /api/players/44?league=PL  (선수 상세: 기본 정보 + 시즌 기록 + 최근 경기 + 프로필)
 footballRouter.get('/players/:id', async (req, res, next) => {
   try {
-    const league = String(req.query.league ?? LEAGUES[0].code).toUpperCase();
+    const asked = String(req.query.league ?? '').toUpperCase();
+    const league = (LEAGUES.find((l) => l.code === asked) ?? LEAGUES[0]).code;
     const player = await cached(`player:${req.params.id}:${league}`, ttl * 10, () =>
       provider.getPlayer(req.params.id, { league }));
 
     // football-data 무료 플랜은 선수 기록을 전부 0 으로 준다 → 출전 0 이면 기록 없음으로 보고 득점 랭킹에서 찾는다
     let stats = player.stats?.appearances ? player.stats : null;
     if (!stats) {
-      const scorers = await cached(`scorers:${league}:50`, ttl, () => provider.getScorers(league, { limit: 50 }));
+      const scorers = await topScorers(league);
       const s = scorers.find((x) => x.player.id === player.id);
       if (s) stats = { appearances: s.playedMatches, goals: s.goals, assists: s.assists };
     }

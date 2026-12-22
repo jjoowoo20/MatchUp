@@ -1,19 +1,47 @@
 import 'i18n.dart';
+import 'names_ko_players.dart';
 
 // 구단 / 선수 한글 이름 (한국어 모드에서만 사용).
 // 목록에 없는 이름은 영어 그대로 보여준다. 선수 사진은 영어 이름으로 찾으니 원래 이름은 바꾸지 않는다.
 
+/// 악센트가 붙은 글자 → 기본 알파벳
+const _accents = <String, String>{
+  'a': 'àáâãäåāăąǎǟǡǻȁȃȧ',
+  'c': 'çćĉċč',
+  'd': 'ďđð',
+  'e': 'èéêëēĕėęěȅȇȩə',
+  'g': 'ĝğġģǧǵ',
+  'h': 'ĥȟ',
+  'i': 'ìíîïĩīĭįǐȉȋı',
+  'j': 'ĵǰ',
+  'k': 'ķǩ',
+  'l': 'ĺļľł',
+  'n': 'ñńņňǹ',
+  'o': 'òóôõöōŏőơǒǫǭȍȏȫȭȯȱø',
+  'r': 'ŕŗřȑȓ',
+  's': 'śŝşšș',
+  't': 'ţťț',
+  'u': 'ùúûüũūŭůűųưǔǖǘǚǜȕȗ',
+  'w': 'ŵ',
+  'y': 'ýÿŷȳ',
+  'z': 'źżž',
+};
+final _plain = <int, String>{
+  for (final e in _accents.entries)
+    for (final c in e.value.runes) c: e.key,
+  'ß'.runes.first: 'ss',
+  'æ'.runes.first: 'ae',
+  'œ'.runes.first: 'oe',
+  'þ'.runes.first: 'th',
+};
+
 /// 악센트/대소문자/구단 접미사 무시하고 비교하기 위한 키
 String _key(String s) => s
     .toLowerCase()
-    .replaceAll(RegExp(r'[áàâäãå]'), 'a')
-    .replaceAll(RegExp(r'[éèêë]'), 'e')
-    .replaceAll(RegExp(r'[íìîï]'), 'i')
-    .replaceAll(RegExp(r'[óòôöõø]'), 'o')
-    .replaceAll(RegExp(r'[úùûü]'), 'u')
-    .replaceAll('ß', 'ss')
-    .replaceAll('ç', 'c')
-    .replaceAll('ñ', 'n')
+    .runes
+    .map((c) => _plain[c] ?? String.fromCharCode(c))
+    .join()
+    .replaceAll(RegExp('[\u0300-\u036f]'), '') // İ 를 소문자로 바꿀 때 남는 점 등
     .replaceAll(RegExp(r'\b(fc|afc)\b'), '')
     .replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')
     .replaceAll(RegExp(r'\s+'), ' ')
@@ -62,6 +90,93 @@ const _teams = <String, String>{
   'west ham': '웨스트햄',
   'wolverhampton wanderers': '울버햄튼',
   'wolves': '울버햄튼',
+  // 라리가 / 챔피언스리그
+  'barcelona': '바르셀로나',
+  'barca': '바르셀로나',
+  'real madrid cf': '레알 마드리드',
+  'real madrid': '레알 마드리드',
+  'club atletico de madrid': '아틀레티코 마드리드',
+  'atleti': '아틀레티코 마드리드',
+  'athletic club': '아틀레틱 빌바오',
+  'athletic': '아틀레틱 빌바오',
+  'ca osasuna': '오사수나',
+  'osasuna': '오사수나',
+  'deportivo alaves': '알라베스',
+  'alaves': '알라베스',
+  'elche cf': '엘체',
+  'elche': '엘체',
+  'getafe cf': '헤타페',
+  'getafe': '헤타페',
+  'levante ud': '레반테',
+  'levante': '레반테',
+  'malaga cf': '말라가',
+  'malaga': '말라가',
+  'rc celta de vigo': '셀타 비고',
+  'celta': '셀타 비고',
+  'rc deportivo la coruna': '데포르티보',
+  'deportivo': '데포르티보',
+  'rcd espanyol de barcelona': '에스파뇰',
+  'espanyol': '에스파뇰',
+  'rayo vallecano de madrid': '라요 바예카노',
+  'rayo vallecano': '라요 바예카노',
+  'real betis balompie': '레알 베티스',
+  'real betis': '레알 베티스',
+  'real racing club de santander': '라싱 산탄데르',
+  'santander': '라싱 산탄데르',
+  'real sociedad de futbol': '레알 소시에다드',
+  'real sociedad': '레알 소시에다드',
+  'sevilla': '세비야',
+  'valencia cf': '발렌시아',
+  'valencia': '발렌시아',
+  'villarreal cf': '비야레알',
+  'villarreal': '비야레알',
+  'as roma': 'AS 로마',
+  'roma': 'AS 로마',
+  'borussia dortmund': '도르트문트',
+  'dortmund': '도르트문트',
+  'club brugge kv': '클뤼프 브뤼허',
+  'club brugge': '클뤼프 브뤼허',
+  'como 1907': '코모',
+  'como': '코모',
+  'bayern munchen': '바이에른 뮌헨',
+  'bayern': '바이에른 뮌헨',
+  'internazionale milano': '인테르',
+  'inter': '인테르',
+  'porto': '포르투',
+  'fk bodo glimt': '보되/글림트',
+  'bodo glimt': '보되/글림트',
+  'fk shakhtar donetsk': '샤흐타르 도네츠크',
+  'shaktar': '샤흐타르 도네츠크',
+  'fenerbahce sk': '페네르바흐체',
+  'fenerbahce': '페네르바흐체',
+  'feyenoord rotterdam': '페예노르트',
+  'feyenoord': '페예노르트',
+  'galatasaray sk': '갈라타사라이',
+  'galatasaray': '갈라타사라이',
+  'lask linz': 'LASK 린츠',
+  'lask': 'LASK 린츠',
+  'lille osc': '릴',
+  'lille': '릴',
+  'pae aek': 'AEK 아테네',
+  'psv': 'PSV 에인트호번',
+  'paris saint germain': '파리 생제르맹',
+  'psg': '파리 생제르맹',
+  'rb leipzig': '라이프치히',
+  'racing club de lens': '랑스',
+  'rc lens': '랑스',
+  'sk slavia praha': '슬라비아 프라하',
+  'slavia praha': '슬라비아 프라하',
+  'ssc napoli': '나폴리',
+  'napoli': '나폴리',
+  'sabah fk': '사바흐',
+  'sporting clube de portugal': '스포르팅',
+  'sporting cp': '스포르팅',
+  'vfb stuttgart': '슈투트가르트',
+  'stuttgart': '슈투트가르트',
+  'viking fk': '바이킹',
+  'viking': '바이킹',
+  'sk slovan bratislava': '슬로반 브라티슬라바',
+  'sl bratislava': '슬로반 브라티슬라바',
 };
 
 const _players = <String, String>{
@@ -243,7 +358,10 @@ const _players = <String, String>{
 String? koTeam(String name) => _teams[_key(name)];
 
 /// 한국어 선수 이름 (없으면 null)
-String? koPlayer(String name) => _players[_key(name)];
+String? koPlayer(String name) {
+  final key = _key(name);
+  return _players[key] ?? playersKo[key];
+}
 
 /// 화면에 보일 구단 이름 (한국어 모드면 한글, 없으면 원래 이름)
 String displayTeamName(String name) =>

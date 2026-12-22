@@ -1,3 +1,5 @@
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:flutter/material.dart';
 
 import 'core/theme.dart';
@@ -7,6 +9,7 @@ import 'screens/home/home_screen.dart';
 import 'screens/players/player_ranking_screen.dart';
 import 'screens/standings/standings_screen.dart';
 import 'core/i18n.dart';
+import 'core/league.dart';
 import 'widgets/screen_scale.dart';
 
 class MatchUpApp extends StatelessWidget {
@@ -23,11 +26,20 @@ class MatchUpApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: AppTheme.dark,
         themeMode: ThemeMode.dark,
+        scrollBehavior: const _DragScrollBehavior(),
         builder: (context, child) => ScreenScale(child: child!),
         home: const MainShell(),
       ),
     );
   }
+}
+
+/// 마우스로도 끌어서 넘길 수 있게 (기본은 터치만 가능)
+class _DragScrollBehavior extends MaterialScrollBehavior {
+  const _DragScrollBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => PointerDeviceKind.values.toSet();
 }
 
 /// 하단 탭 인덱스. 다른 화면에서 탭을 바꿀 때 사용 (예: 홈의 "전체 보기")
@@ -46,12 +58,13 @@ class MainTabs {
 class MainShell extends StatelessWidget {
   const MainShell({super.key});
 
-  static const _screens = [
-    HomeScreen(),
-    FixturesScreen(),
-    StandingsScreen(),
-    PlayerRankingScreen(),
-    FavoritesScreen(),
+  // key 에 리그를 넣어서, 리그를 바꾸면 화면이 새 리그 데이터로 다시 만들어진다
+  static List<Widget> _screens(League l) => [
+    HomeScreen(key: ValueKey('home-${l.code}')),
+    FixturesScreen(key: ValueKey('fixtures-${l.code}')),
+    StandingsScreen(key: ValueKey('standings-${l.code}')),
+    PlayerRankingScreen(key: ValueKey('players-${l.code}')),
+    const FavoritesScreen(),
   ];
 
   @override
@@ -60,7 +73,11 @@ class MainShell extends StatelessWidget {
       valueListenable: mainTab,
       builder: (context, index, _) => Scaffold(
         // IndexedStack: 탭을 바꿔도 각 화면 상태(스크롤, 불러온 데이터)가 유지됨
-        body: IndexedStack(index: index, children: _screens),
+        body: ValueListenableBuilder<League>(
+          valueListenable: LeagueState.current,
+          builder: (context, league, _) =>
+              IndexedStack(index: index, children: _screens(league)),
+        ),
         bottomNavigationBar: DecoratedBox(
           // 탭바 위쪽 네온 라인
           decoration: const BoxDecoration(

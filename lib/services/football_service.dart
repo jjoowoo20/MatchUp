@@ -1,6 +1,6 @@
 import '../core/api_client.dart';
-import '../core/config.dart';
 import '../core/formatters.dart';
+import '../core/league.dart';
 import '../models/match.dart';
 import '../models/player.dart';
 import '../models/player_detail.dart';
@@ -9,8 +9,10 @@ import '../models/team_detail.dart';
 
 /// 축구 데이터 조회. 실제 축구 API가 아니라 우리 Node 서버를 호출한다.
 class FootballService {
-  FootballService({ApiClient? client, this.league = AppConfig.defaultLeague})
-    : _api = client ?? ApiClient();
+  /// [league] 를 안 주면 지금 보고 있는 리그
+  FootballService({ApiClient? client, String? league})
+    : _api = client ?? ApiClient(),
+      league = league ?? LeagueState.current.value.code;
 
   final ApiClient _api;
   final String league;

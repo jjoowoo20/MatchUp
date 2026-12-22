@@ -1,6 +1,6 @@
 # MatchUp ⚽
 
-프리미어리그 중심 축구 정보 앱. EPL 하나를 제대로 만들고, 다른 리그는 나중에 추가할 수 있게 설계.
+프리미어리그 · 챔피언스리그 · 라리가 축구 정보 앱. 화면 위쪽 탭으로 리그를 바꾼다.
 
 ## 구조
 
@@ -53,7 +53,7 @@ server/                      Node.js (Express)
 | 메서드 | 경로 | 설명 |
 |---|---|---|
 | GET | `/api/health` | 서버 상태 |
-| GET | `/api/leagues` | 지원 리그 목록 |
+| GET | `/api/leagues` | 지원 리그 목록 (PL, CL, PD). 아래 주소의 `PL` 자리에 다른 코드도 가능 |
 | GET | `/api/leagues/PL/standings` | 순위표 |
 | GET | `/api/leagues/PL/matches?from=YYYY-MM-DD&to=YYYY-MM-DD` | 기간별 경기 |
 | GET | `/api/leagues/PL/scorers?limit=20` | 득점/도움 랭킹 |
@@ -61,7 +61,7 @@ server/                      Node.js (Express)
 | GET | `/api/teams/:id/matches?limit=5` | 구단 최근 경기 |
 | GET | `/api/players/:id?league=PL` | 선수 상세 (기본 정보, 시즌 기록, 최근 경기, 프로필) |
 | GET | `/api/img?url=...` | 엠블럼/사진 이미지 프록시 (football-data, TheSportsDB, Wikimedia 이미지만 허용. 웹 CORS 대응) |
-| GET | `/api/photos/player?name=...&dob=YYYY-MM-DD` | 선수 얼굴 사진 (TheSportsDB, 분당 15회 제한 → 없으면 Wikimedia Commons, `server/.cache/photos.json` 에 저장). 없으면 404 |
+| GET | `/api/photos/player?name=...&dob=YYYY-MM-DD` | 선수 얼굴 사진 (TheSportsDB, 분당 12회 제한 → 없으면 Wikimedia Commons, `server/.cache/photos.json` 에 저장). 없거나 아직 찾는 중이면 404 (뒤에서 계속 찾고, 앱이 잠시 뒤 다시 요청) |
 | POST | `/api/auth/register` | 회원가입 `{email, password, nickname}` → `{token, user}` |
 | POST | `/api/auth/login` | 로그인 `{email, password}` → `{token, user}` |
 | GET | `/api/auth/me` | 내 정보 (토큰 확인용) 🔒 |
@@ -122,7 +122,11 @@ FOOTBALL_API_KEY=발급받은키
 
 ## 리그 추가
 
-`server/src/config.js` 의 `LEAGUES` 에 리그 코드를 추가 → 앱에서는 `FootballService(league: 'PD')` 처럼 사용.
+1. `server/src/config.js` 의 `ALL_LEAGUES` 에 리그 코드를 추가
+2. `lib/core/league.dart` 의 `League` 에 같은 코드를 추가 (화면 위쪽 탭에 자동으로 나옴)
+3. 새 구단·선수의 한글 이름을 `lib/core/names_ko.dart`, `lib/core/names_ko_players.dart` 에 추가 (없으면 영어로 표시)
+
+챔피언스리그와 라리가는 football-data.org 키가 있을 때만 나온다. 키가 없으면 프리미어리그만 지원.
 
 ## 개발 순서 / 진행 상황
 
@@ -135,6 +139,7 @@ FOOTBALL_API_KEY=발급받은키
 - [x] 7. 디자인 개선 → 축구 게임풍 다크 UI (네온 라임, 사선 패널, 선수 카드)
 - [x] 8. 구단 엠블럼 + 선수 얼굴 사진 (랭킹, 명단, 상세, 즐겨찾기)
 - [x] 9. 키 없이 실제 EPL 데이터 (TheSportsDB), 한국어/영어 전환 (KO | EN)
+- [x] 10. 챔피언스리그, 라리가 추가 (리그 탭), 선수 한글 이름 전체
 - [ ] 리그 소식 (뉴스 소스 필요)
 
 ## 로그인 방식

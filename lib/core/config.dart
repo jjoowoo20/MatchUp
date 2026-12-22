@@ -32,7 +32,4 @@ class AppConfig {
       '$apiBaseUrl/photos/player',
     ).replace(queryParameters: q).toString();
   }
-
-  /// 기본 리그. 나중에 리그 선택 기능이 생기면 상태로 옮기면 됨.
-  static const String defaultLeague = 'PL';
 }

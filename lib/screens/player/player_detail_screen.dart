@@ -15,6 +15,7 @@ import '../../widgets/team_crest.dart';
 import '../auth/require_login.dart';
 import '../team/team_detail_screen.dart';
 import '../../core/i18n.dart';
+import '../../core/league.dart';
 
 /// 선수 상세: 프로필 + 시즌 기록(출전, 득점, 도움...) + 소개 + 최근 경기
 class PlayerDetailScreen extends StatefulWidget {
@@ -97,7 +98,12 @@ class _PlayerDetailScreenState extends State<PlayerDetailScreen> {
               padding: const EdgeInsets.only(bottom: 24),
               children: [
                 _Header(p),
-                SectionHeader(tr('이번 시즌 기록', 'This season')),
+                SectionHeader(
+                  tr(
+                    '이번 시즌 ${LeagueState.current.value.label} 기록',
+                    'This season · ${LeagueState.current.value.label}',
+                  ),
+                ),
                 _StatsGrid(p.stats),
                 if (p.profile?.description != null) ...[
                   SectionHeader(tr('소개', 'About')),

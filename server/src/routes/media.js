@@ -87,6 +87,15 @@ async function lookupPhoto(name, dateOfBirth) {
   return pending.get(key);
 }
 
+// 사진 찾기는 줄이 길면 몇 분도 걸린다. 요청을 붙잡고 있으면 브라우저 연결(서버당 6개)이 다 차서
+// 경기 데이터까지 멈추므로, 이 시간 안에 못 찾으면 일단 404 를 주고 뒤에서 계속 찾는다 (앱이 다시 물어봄).
+const PHOTO_WAIT_MS = 1500;
+const waitAtMost = (promise, ms) => {
+  let timer;
+  const timeout = new Promise((r) => { timer = setTimeout(() => r({ url: null, final: false }), ms); });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+};
+
 // GET /api/photos/player?name=Bukayo%20Saka&dob=2001-09-05  → 이미지, 없으면 404
 mediaRouter.get('/photos/player', async (req, res, next) => {
   const name = String(req.query.name ?? '').trim();
@@ -94,9 +103,10 @@ mediaRouter.get('/photos/player', async (req, res, next) => {
   if (!name || name.length > 80) return res.status(400).json({ error: 'name 필요' });
   if (config.playerProfileSource !== 'thesportsdb') return res.status(404).json({ error: '사진 없음' });
   try {
-    const { url, final } = await lookupPhoto(name, dob);
+    const { url, final } = await waitAtMost(lookupPhoto(name, dob), PHOTO_WAIT_MS);
     if (!url) {
-      res.set('Cache-Control', 'public, max-age=300'); // 나중에 사진이 생기면 금방 보이도록 짧게
+      // 아직 찾는 중이면 기억하지 않고, 없다고 확인된 것도 나중에 생길 수 있으니 짧게
+      res.set('Cache-Control', final ? 'public, max-age=300' : 'no-store');
       return res.status(404).json({ error: '사진 없음' });
     }
     sendImage(res, await fetchImage(url), final ? undefined : 300);

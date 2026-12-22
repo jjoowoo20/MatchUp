@@ -10,6 +10,7 @@ import '../../widgets/section.dart';
 import '../../widgets/team_crest.dart';
 import '../player/player_detail_screen.dart';
 import '../../core/i18n.dart';
+import '../../widgets/league_tabs.dart';
 
 /// 선수 랭킹: 득점왕 / 도움왕 (TOP 3 시상대 + 나머지 목록)
 class PlayerRankingScreen extends StatefulWidget {
@@ -31,11 +32,21 @@ class _PlayerRankingScreenState extends State<PlayerRankingScreen> {
         appBar: AppBar(
           title: Text(tr('선수 랭킹', 'Player rankings')),
           actions: const [LangToggle(), SizedBox(width: 12)],
-          bottom: TabBar(
-            tabs: [
-              Tab(text: tr('득점', 'Goals')),
-              Tab(text: tr('도움', 'Assists')),
-            ],
+          bottom: PreferredSize(
+            preferredSize: Size.fromHeight(
+              const LeagueTabs().preferredSize.height + kTextTabBarHeight,
+            ),
+            child: Column(
+              children: [
+                const LeagueTabs(),
+                TabBar(
+                  tabs: [
+                    Tab(text: tr('득점', 'Goals')),
+                    Tab(text: tr('도움', 'Assists')),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
         body: AsyncView<List<PlayerStat>>(

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -56,7 +58,8 @@ class TeamCrest extends StatelessWidget {
 
 /// 선수 사진 (TheSportsDB 컷아웃). photoUrl 이 없으면 이름+생년월일로 서버에서 찾는다.
 /// 못 찾으면 [fallback] (기본: 실루엣 아이콘).
-class PlayerPhoto extends StatelessWidget {
+/// 서버가 아직 찾는 중이면 404 가 오므로, 화면에 있는 동안 몇 번 더 물어본다.
+class PlayerPhoto extends StatefulWidget {
   const PlayerPhoto({
     super.key,
     required this.name,
@@ -74,13 +77,48 @@ class PlayerPhoto extends StatelessWidget {
   final Alignment alignment;
   final Widget? fallback;
 
+  String get src => photoUrl != null && photoUrl!.isNotEmpty
+      ? AppConfig.imageUrl(photoUrl!)
+      : AppConfig.playerPhotoUrl(name, dateOfBirth: dateOfBirth);
+
+  @override
+  State<PlayerPhoto> createState() => _PlayerPhotoState();
+}
+
+class _PlayerPhotoState extends State<PlayerPhoto> {
+  static const _retrySeconds = [8, 15, 30, 60, 60, 120];
+  int _attempt = 0;
+  Timer? _retry;
+
+  @override
+  void didUpdateWidget(PlayerPhoto old) {
+    super.didUpdateWidget(old);
+    if (old.src != widget.src) {
+      _retry?.cancel();
+      _retry = null;
+      _attempt = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _retry?.cancel();
+    super.dispose();
+  }
+
+  void _scheduleRetry() {
+    if (_retry != null || _attempt >= _retrySeconds.length) return;
+    _retry = Timer(Duration(seconds: _retrySeconds[_attempt]), () {
+      _retry = null;
+      if (mounted) setState(() => _attempt++);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    final src = photoUrl != null && photoUrl!.isNotEmpty
-        ? AppConfig.imageUrl(photoUrl!)
-        : AppConfig.playerPhotoUrl(name, dateOfBirth: dateOfBirth);
+    final src = widget.src;
     final empty =
-        fallback ??
+        widget.fallback ??
         LayoutBuilder(
           builder: (context, c) => Icon(
             Icons.person_rounded,
@@ -90,13 +128,17 @@ class PlayerPhoto extends StatelessWidget {
         );
     return Image.network(
       src,
-      fit: fit,
-      alignment: alignment,
+      key: ValueKey('$src#$_attempt'), // 다시 물어볼 때 새로 받도록
+      fit: widget.fit,
+      alignment: widget.alignment,
       gaplessPlayback: true,
       // 사진을 찾는 동안(서버가 처음 조회할 때는 조금 걸림)에는 대체 화면
       frameBuilder: (context, child, frame, sync) =>
           frame == null && !sync ? empty : child,
-      errorBuilder: (_, _, _) => empty,
+      errorBuilder: (_, _, _) {
+        _scheduleRetry();
+        return empty;
+      },
     );
   }
 }

@@ -14,7 +14,7 @@ export function createRateLimiter(perMinute) {
       const wait = last + gapMs - Date.now();
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
       last = Date.now();
-      const { task, resolve, reject } = urgentQueue.shift() ?? queue.shift();
+      const { task, resolve, reject } = urgentQueue.shift() ?? queue.pop(); // 사진은 방금 연 화면 것부터
       // 실패해도 다음 작업은 계속 진행
       try { resolve(await task()); } catch (e) { reject(e); }
     }
@@ -26,5 +26,22 @@ export function createRateLimiter(perMinute) {
       (urgent ? urgentQueue : queue).push({ task, resolve, reject });
       run();
     });
+  };
+}
+
+/** 최근 1분 동안 perMinute 번까지는 바로 실행하고, 넘으면 자리가 날 때까지 기다린다. */
+export function createWindowLimiter(perMinute, windowMs = 60_000) {
+  const starts = [];
+  let chain = Promise.resolve();
+  return function acquire() {
+    chain = chain.then(async () => {
+      while (starts.length && Date.now() - starts[0] >= windowMs) starts.shift();
+      if (starts.length >= perMinute) {
+        await new Promise((r) => setTimeout(r, starts[0] + windowMs - Date.now()));
+        starts.shift();
+      }
+      starts.push(Date.now());
+    });
+    return chain;
   };
 }

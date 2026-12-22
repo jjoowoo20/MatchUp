@@ -6,8 +6,8 @@ import { createRateLimiter } from '../rateLimit.js';
 
 const BASE_URL = `https://www.thesportsdb.com/api/v1/json/${config.theSportsDbKey}`;
 
-// 무료 키는 문서상 분당 30회지만 실제로는 더 빨리 429 가 와서 분당 15회로 제한
-const schedule = createRateLimiter(15);
+// 무료 키는 문서상 분당 30회지만 실제로는 더 빨리 429 가 와서 분당 12회로 제한
+const schedule = createRateLimiter(12);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // 429 를 받으면 이 시각까지는 부르지 않는다

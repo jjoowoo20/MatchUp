@@ -3,6 +3,7 @@ import 'package:intl/date_symbol_data_local.dart';
 
 import 'app.dart';
 import 'core/i18n.dart';
+import 'core/league.dart';
 import 'services/auth_service.dart';
 
 Future<void> main() async {
@@ -11,6 +12,7 @@ Future<void> main() async {
   await initializeDateFormatting('ko');
   await initializeDateFormatting('en');
   await I18n.load(); // 저장해 둔 언어 (한국어/영어)
+  await LeagueState.load(); // 마지막으로 보던 리그
   await AuthService.instance.restore(); // 저장된 로그인 불러오기
   runApp(const MatchUpApp());
   AuthService.instance.verify(); // 토큰이 아직 유효한지 서버에 확인 (기다리지 않음)

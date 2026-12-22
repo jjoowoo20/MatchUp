@@ -25,11 +25,15 @@ export async function findWikimediaPhoto({ name, dateOfBirth }) {
       },
     ));
     if (!res.ok) throw new Error(`Wikidata ${res.status}`);
-    const wanted = new Set(words(name));
+    const mine = words(name);
+    const wanted = new Set(mine);
     let best = null;
     let bestScore = 0;
     for (const row of (await res.json()).results.bindings) {
-      const score = words(row.label.value).filter((w) => wanted.has(w)).length;
+      const theirs = words(row.label.value);
+      // 이름만 같은 다른 사람을 막기 위해 성이 같거나, 등록된 이름이 통째로 들어 있을 때만
+      if (!theirs.includes(mine.at(-1)) && !theirs.every((w) => wanted.has(w))) continue;
+      const score = theirs.filter((w) => wanted.has(w)).length;
       if (score > bestScore) {
         bestScore = score;
         best = row.img.value;
