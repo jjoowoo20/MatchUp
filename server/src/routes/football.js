@@ -15,7 +15,7 @@ export const footballRouter = Router();
 const ttl = config.cacheTtlSeconds;
 
 // 화면마다 필요한 인원이 달라도 API 는 한 번만 부르도록 항상 50명을 받아 둔다
-const topScorers = (league) => cached(`scorers:${league}`, ttl * 5, () => provider.getScorers(league, { limit: 50 }), { staleSeconds: 3600 });
+const topScorers = (league) => cached(`scorers:${league}`, ttl * 5, () => provider.getScorers(league, { limit: 50 }), { staleSeconds: 6 * 3600, persist: true });
 
 // 지원하지 않는 리그 코드는 막기
 footballRouter.param('league', (req, res, next, code) => {
@@ -31,7 +31,7 @@ footballRouter.get('/leagues', (req, res) => res.json(LEAGUES));
 // GET /api/leagues/PL/standings
 footballRouter.get('/leagues/:league/standings', async (req, res, next) => {
   try {
-    res.json(await cached(`standings:${req.league}`, ttl, () => provider.getStandings(req.league), { staleSeconds: 600 }));
+    res.json(await cached(`standings:${req.league}`, ttl, () => provider.getStandings(req.league), { staleSeconds: 3600, persist: true }));
   } catch (e) { next(e); }
 });
 
@@ -55,7 +55,7 @@ footballRouter.get('/leagues/:league/scorers', async (req, res, next) => {
 // GET /api/teams/57  (구단 정보 + 선수 명단)
 footballRouter.get('/teams/:id', async (req, res, next) => {
   try {
-    const team = await cached(`team:${req.params.id}`, ttl * 10, () => provider.getTeam(req.params.id));
+    const team = await cached(`team:${req.params.id}`, ttl * 10, () => provider.getTeam(req.params.id), { staleSeconds: 86_400, persist: true });
     const info = clubInfo[team.id];
     const lineup = lineupOf(team.id);
     const history = clubHistory(team.id);
@@ -65,7 +65,7 @@ footballRouter.get('/teams/:id', async (req, res, next) => {
       const last = league && (await provider.getMatches(league, {}))
         .findLast((m) => m.status === 'FINISHED' && (m.homeTeam.id === team.id || m.awayTeam.id === team.id));
       return latestRatings(team, last);
-    })(), 7000);
+    })(), 4000);
     res.json(info ? {
       ...team,
       lineup,
@@ -85,7 +85,7 @@ footballRouter.get('/teams/:id/matches', async (req, res, next) => {
   try {
     const limit = Math.min(Number(req.query.limit) || 5, 20);
     res.json(await cached(`teamMatches:${req.params.id}:${limit}`, ttl, () =>
-      provider.getTeamMatches(req.params.id, { limit })));
+      provider.getTeamMatches(req.params.id, { limit }), { staleSeconds: 3600, persist: true }));
   } catch (e) { next(e); }
 });
 
@@ -131,13 +131,13 @@ footballRouter.get('/players/:id', async (req, res, next) => {
     const q = known?.q;
     const story = q ? playerStory(q) : null;
     const [competitions, bio, found, schedule] = await Promise.all([
-      within(seasonByLeague(player.id), 5000).then((r) => r ?? []),
+      within(seasonByLeague(player.id), 2000).then((r) => r ?? []),
       q ? within(playerBio(q), 3000) : null,
       // provider 가 프로필을 직접 주면(thesportsdb) 그대로 사용
       player.profile ?? (config.playerProfileSource === 'thesportsdb'
         ? within(cached(`profile:${player.id}`, 60 * 60 * 24, () => findPlayerProfile(player)), 2500)
         : null),
-      player.team && provider.getTeamSchedule ? within(provider.getTeamSchedule(player.team.id), 5000) : null,
+      player.team && provider.getTeamSchedule ? within(provider.getTeamSchedule(player.team.id), 2500) : null,
     ]);
 
     // football-data 무료 플랜은 선수 기록을 전부 0 으로 주기도 한다 → 출전 0 이면 득점 랭킹의 기록을 쓴다

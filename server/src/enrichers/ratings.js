@@ -98,7 +98,7 @@ function fromStats(position, s, conceded, margin) {
 
 async function serieA(squad, teamId) {
   const sdpId = keyOf(MAP.serieA, teamId);
-  const matches = await cached('ratings:sa:matches', 600, async () => (await json(`${SERIE_A}/matches?locale=en-GB`)).matches, { staleSeconds: 86_400 });
+  const matches = await cached('ratings:sa:matches', 600, async () => (await json(`${SERIE_A}/matches?locale=en-GB`)).matches, { staleSeconds: 86_400, persist: true });
   const m = matches.filter((x) => x.status === 'FINISHED' && (x.home.teamId === sdpId || x.away.teamId === sdpId))
     .sort((a, b) => b.matchDateUtc.localeCompare(a.matchDateUtc))[0];
   if (!m) return null;
@@ -137,7 +137,7 @@ async function uefa(squad, teamId) {
   const year = now.getFullYear() + (now.getMonth() >= 6 ? 1 : 0);
   const matches = await cached('ratings:uefa:matches', 600, async () => (await Promise.all([1, 14, 2019].map((c) => // 챔스, 유로파, 컨퍼런스
     json(`https://match.uefa.com/v5/matches?competitionId=${c}&seasonYear=${year}&phase=TOURNAMENT&order=DESC&offset=0&limit=100&status=FINISHED`)))).flat()
-    .map((m) => ({ id: m.id, date: m.kickOffTime.dateTime, home: String(m.homeTeam.id), away: String(m.awayTeam.id), score: m.score?.regular ?? m.score?.total })), { staleSeconds: 86_400 });
+    .map((m) => ({ id: m.id, date: m.kickOffTime.dateTime, home: String(m.homeTeam.id), away: String(m.awayTeam.id), score: m.score?.regular ?? m.score?.total })), { staleSeconds: 86_400, persist: true });
   const m = matches.filter((x) => x.home === uefaId || x.away === uefaId).sort((a, b) => b.date.localeCompare(a.date))[0];
   if (!m?.score) return null;
   const key = `uefa:${m.id}:${teamId}`;
@@ -299,4 +299,4 @@ export const latestRatings = (team, lastMatch) => cached(`ratings:${team.id}`, 6
           : () => premier(squad);
   const found = await Promise.all([league, () => uefa(squad, id)].map((load) => load().catch((e) => { console.warn(`[평점] ${team.name}:`, e.message); return null; })));
   return found.filter(Boolean).sort((a, b) => b.date.localeCompare(a.date))[0] ?? null;
-}, { staleSeconds: 86_400 });
+}, { staleSeconds: 86_400, persist: true });

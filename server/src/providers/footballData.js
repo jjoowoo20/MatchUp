@@ -92,14 +92,23 @@ async function seasonMatches(league) {
   load.catch((e) => console.warn('[football-data]', e.message));
   return old;
 }
-const loadSeason = (league) => cached(`fd:season:${league}`, 45, async () => {
+/** 경기 중이거나 곧 시작할 때만 45초마다 새로 받고, 아니면 10분 (분당 10회 한도를 아낀다) */
+function seasonTtl(matches) {
+  const now = Date.now();
+  const live = matches.some((m) => {
+    const start = Date.parse(m.utcDate);
+    return m.status !== 'FINISHED' && start - now < 10 * 60_000 && now - start < 4 * 3600_000;
+  });
+  return live ? 45 : 600;
+}
+const loadSeason = (league) => cached(`fd:season:${league}`, seasonTtl, async () => {
   const data = await request(`/competitions/${league}/matches`);
   // 토너먼트 대진이 아직 안 정해진 경기는 팀 정보가 비어 있어서 뺀다
   const matches = data.matches.filter((m) => m.homeTeam?.id && m.awayTeam?.id).map(toMatch);
   seasonDisk.set(league, matches);
   refreshed.add(league);
   return matches;
-}, { staleSeconds: 600 });
+}, { staleSeconds: 1800 });
 
 const toPlayer = (p) => ({
   id: p.id,
@@ -113,15 +122,22 @@ const toPlayer = (p) => ({
 // (잘 안 바뀌므로 디스크에 저장해서, 서버를 다시 켤 때 호출 한도를 쓰지 않는다)
 const squadDisk = createDiskCache('rosters');
 const DAY = 24 * 3600;
-const squads = (league) => cached(`fd:squads:${league}`, DAY / 2, async () => {
-  let rows = squadDisk.get(league, DAY * 1000);
-  if (!rows) {
-    const { teams } = await request(`/competitions/${league}/teams`);
-    rows = teams.map((t) => ({ team: toTeam(t), players: (t.squad ?? []).map(toPlayer) }));
-    squadDisk.set(league, rows);
-  }
-  return new Map(rows.flatMap((r) => r.players.map((p) => [p.id, { ...p, team: r.team }])));
-}, { staleSeconds: DAY });
+const teamRows = (league) => cached(`fd:teams:${league}`, DAY / 2, async () => {
+  const old = squadDisk.get(`v2:${league}`, DAY * 1000);
+  if (old) return old;
+  const { teams } = await request(`/competitions/${league}/teams`);
+  const rows = teams.map((t) => ({
+    team: toTeam(t),
+    venue: t.venue ?? null,
+    founded: t.founded ?? null,
+    coach: t.coach?.name ?? null,
+    players: (t.squad ?? []).map(toPlayer),
+  }));
+  squadDisk.set(`v2:${league}`, rows);
+  return rows;
+}, { staleSeconds: 7 * DAY, persist: true });
+const squads = async (league) => new Map((await teamRows(league))
+  .flatMap((r) => r.players.map((p) => [p.id, { ...p, team: r.team }])));
 
 async function rosterPlayer(playerId) {
   for (const l of LEAGUES) {
@@ -189,6 +205,11 @@ export async function getScorers(league, { limit }) {
 }
 
 export async function getTeam(teamId) {
+  // 리그별 명단에 구단 정보가 다 들어 있어서, 구단마다 따로 부르지 않는다
+  for (const l of LEAGUES) {
+    const row = (await teamRows(l.code).catch(() => null))?.find((r) => r.team.id === Number(teamId));
+    if (row?.players.length) return { ...row.team, venue: row.venue, founded: row.founded, coach: row.coach, squad: row.players };
+  }
   const t = await request(`/teams/${teamId}`);
   return {
     ...toTeam(t),
@@ -200,7 +221,16 @@ export async function getTeam(teamId) {
 }
 
 export async function getTeamMatches(teamId, { limit }) {
-  const data = await request(`/teams/${teamId}/matches?status=FINISHED&limit=${limit}`);
+  // 우리 리그의 구단은 받아 둔 시즌 일정에서 찾는다
+  const id = Number(teamId);
+  const mine = (await Promise.all(LEAGUES.map(async (l) => (await seasonMatches(l.code).catch(() => []))
+    .filter((m) => m.homeTeam.id === id || m.awayTeam.id === id).map((m) => ({ m, league: l.code }))))).flat();
+  const known = mine.map((x) => x.m).filter((m) => m.status === 'FINISHED').sort((a, b) => b.utcDate.localeCompare(a.utcDate)).slice(0, limit);
+  if (mine.some((x) => x.league !== 'CL')) return known;
+  // 챔스에만 나오는 구단은 자국 리그 경기까지 물어보고, 한도 때문에 늦으면 챔스 경기만
+  const load = request(`/teams/${teamId}/matches?status=FINISHED&limit=${limit}`);
+  const data = known.length ? await within(load, 3000) : await load;
+  if (!data) return known;
   // 최신 경기가 위로 오도록
   return data.matches.map(toMatch).sort((a, b) => b.utcDate.localeCompare(a.utcDate));
 }
@@ -208,8 +238,8 @@ export async function getTeamMatches(teamId, { limit }) {
 export async function getPlayer(playerId) {
   const known = await rosterPlayer(Number(playerId));
   // 등번호, 계약 기간은 여기에만 있다. 호출 한도(분당 10회) 때문에 늦으면 명단 정보로 먼저 보여준다
-  const load = cached(`fd:person:${playerId}`, DAY, () => request(`/persons/${playerId}`));
-  const p = known ? await within(load, 2500) : await load;
+  const load = cached(`fd:person:${playerId}`, DAY, () => request(`/persons/${playerId}`), { staleSeconds: 30 * DAY, persist: true });
+  const p = known ? await within(load, 1200) : await load;
   const team = known?.team ?? (p.currentTeam ? toTeam(p.currentTeam) : null);
   return {
     ...toPlayer(p ?? known),
