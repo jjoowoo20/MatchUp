@@ -128,6 +128,7 @@ const CODES = {
   "Kenya": 'ke',
   "Kiribati": 'ki',
   "Korea Republic": 'kr',
+  "Korea, South": 'kr',
   "Kosovo": 'xk',
   "Kuwait": 'kw',
   "Kyrgyzstan": 'kg',

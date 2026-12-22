@@ -4,6 +4,19 @@ import 'i18n.dart';
 String displayCountry(String name) => tr(_countries[name] ?? name, name);
 
 const _countries = <String, String>{
+  'Niger': '니제르',
+  'Comoros': '코모로',
+  'Zambia': '잠비아',
+  'Estonia': '에스토니아',
+  'Peru': '페루',
+  'Korea, South': '대한민국',
+  'Sierra Leone': '시에라리온',
+  'Benin': '베냉',
+  'Philippines': '필리핀',
+  'Thailand': '태국',
+  'Latvia': '라트비아',
+  'Lithuania': '리투아니아',
+  'Equatorial Guinea': '적도 기니',
   'Aruba': '아루바',
   'Suriname': '수리남',
   'Catalonia': '카탈루냐',

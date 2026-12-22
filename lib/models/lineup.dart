@@ -21,13 +21,34 @@ class LineupPlayer {
     if (space < 0) return full;
     final first = full.substring(0, space);
     final last = full.substring(space + 1);
+    if (full == 'Lee Jaesung') return first;
     return last == '주니어' || _surnameFirst.contains(first) ? first : last;
   }
 
-  /// 한글 표기에서 성이 앞에 오는 선수 ("엔도 와타루" → "엔도")
+  /// 성이 앞에 오는 선수 ("엔도 와타루" → "엔도", 영어 모드의 "Hwang Heechan" → "Hwang")
   static const _surnameFirst = {
+    'Hwang', 'Jeong', //
     '가마다', '구보', '굴라치', '다나카', '도미야스', '마쓰오카', '마에다', '모리타', //
-    '미토마', '사노', '사카모토', '사토', '스즈키', '엔도', '와타나베', '우에다', '이토',
+    '미토마',
+    '마치다',
+    '가와사키',
+    '야마모토',
+    '고토',
+    '하시오카',
+    '이타쿠라',
+    '우노',
+    '고스기',
+    '도안',
+    '스가와라',
+    '마치노',
+    '사노',
+    '사카모토',
+    '사토',
+    '스즈키',
+    '엔도',
+    '와타나베',
+    '우에다',
+    '이토',
   };
 
   factory LineupPlayer.fromJson(Map<String, dynamic> json) => LineupPlayer(

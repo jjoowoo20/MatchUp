@@ -8,6 +8,7 @@ import 'package:match_up/app.dart';
 import 'package:match_up/core/league.dart';
 import 'package:match_up/core/names_ko.dart';
 import 'package:match_up/services/football_service.dart';
+import 'package:match_up/widgets/league_tabs.dart';
 
 void main() {
   setUpAll(() => initializeDateFormatting('ko'));
@@ -23,6 +24,19 @@ void main() {
     expect(FootballService().league, 'PD');
     expect(find.byKey(const ValueKey('home-PD')), findsOneWidget);
     expect(find.byKey(const ValueKey('home-PL')), findsNothing);
+  });
+
+  testWidgets('휴대폰에서는 리그 탭을 옆으로 넘기고, 고른 리그가 보인다', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 100));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    LeagueState.current.value = League.serieA;
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: LeagueTabs())),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(tester.getRect(find.text('세리에 A')).right, lessThan(360));
+    expect(tester.getRect(find.text('프리미어리그')).left, lessThan(0));
   });
 
   testWidgets('마우스로 끌어서 가로 목록을 넘길 수 있다', (tester) async {
@@ -62,6 +76,14 @@ void main() {
       'Fenerbahçe SK',
       'FC Bayern München',
       'RC Deportivo La Coruña',
+      '1. FC Köln',
+      '1. FSV Mainz 05',
+      "M'gladbach",
+      'SV 07 Elversberg',
+      'ACF Fiorentina',
+      'Bologna FC 1909',
+      'US Sassuolo Calcio',
+      'Venezia FC',
     ]) {
       expect(koTeam(n), isNotNull, reason: n);
     }

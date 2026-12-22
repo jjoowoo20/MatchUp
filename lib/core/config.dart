@@ -27,7 +27,7 @@ class AppConfig {
   /// 이름(+생년월일)으로 선수 얼굴 사진을 찾아주는 서버 주소. 없으면 서버가 404.
   static String playerPhotoUrl(String name, {String? dateOfBirth}) {
     final q = {
-      'v': '5', // 사진 찾는 방법이 바뀌면 올린다 (브라우저가 기억한 "사진 없음" 무시)
+      'v': '6', // 사진 찾는 방법이 바뀌면 올린다 (브라우저가 기억한 "사진 없음" 무시)
       'name': name,
       if (dateOfBirth != null && dateOfBirth.length >= 10)
         'dob': dateOfBirth.substring(0, 10),

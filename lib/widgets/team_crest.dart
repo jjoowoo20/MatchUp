@@ -51,6 +51,8 @@ class TeamCrest extends StatelessWidget {
       width: size,
       height: size,
       fit: BoxFit.contain,
+      // 유벤투스 로고는 검은색뿐이라 어두운 배경에서 안 보인다 → 흰색으로
+      color: url.endsWith('/109.png') ? Colors.white : null,
       errorBuilder: (_, _, _) => fallback,
     );
   }

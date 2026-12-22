@@ -1,6 +1,6 @@
 # MatchUp ⚽
 
-프리미어리그 · 챔피언스리그 · 라리가 축구 정보 앱 (Flutter + Node.js)
+프리미어리그 · 챔피언스리그 · 라리가 · 분데스리가 · 세리에 A 축구 정보 앱 (Flutter + Node.js)
 
 <p align="center"><img src="docs/screenshots/home.jpg" width="800" alt="홈 화면"></p>
 
@@ -54,7 +54,7 @@ flutter run
 
 ```
 Flutter 앱 ──▶ Node.js 서버 ──▶ football-data.org       경기, 순위, 득점, 명단
-                           ├──▶ 프리미어리그 · 라리가 · UEFA  이번 시즌 선수 사진
+                           ├──▶ 각 리그 · UEFA 공식 페이지  이번 시즌 선수 사진, 라인업
                            ├──▶ TheSportsDB            선수 사진, 주발
                            ├──▶ Wikidata · Wikipedia   클럽 경력, 수상, 소개, 사진
                            └──▶ MySQL                  사용자, 즐겨찾기
@@ -75,7 +75,7 @@ Flutter 앱 ──▶ Node.js 서버 ──▶ football-data.org       경기, �
 
 | 메서드 | 경로 | 설명 |
 |---|---|---|
-| GET | `/api/leagues` | 리그 목록 (PL, CL, PD) |
+| GET | `/api/leagues` | 리그 목록 (PL, CL, PD, BL1, SA) |
 | GET | `/api/leagues/:code/standings` | 순위 |
 | GET | `/api/leagues/:code/matches?from=&to=` | 기간별 경기 |
 | GET | `/api/leagues/:code/scorers?limit=` | 득점·도움 랭킹 |

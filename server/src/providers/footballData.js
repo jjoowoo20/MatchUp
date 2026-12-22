@@ -81,10 +81,24 @@ export async function getMatches(league, { from, to }) {
   });
 }
 
-const seasonMatches = (league) => cached(`fd:season:${league}`, 45, async () => {
+// 서버를 켠 직후에는 리그마다 새로 받느라 호출 한도가 모자라서, 전에 받아 둔 것을 먼저 보여주고 뒤에서 새로 받는다
+const seasonDisk = createDiskCache('season');
+const SEASON_TTL = 24 * 3600 * 1000;
+const refreshed = new Set();
+async function seasonMatches(league) {
+  const old = refreshed.has(league) ? undefined : seasonDisk.get(league, SEASON_TTL);
+  const load = loadSeason(league);
+  if (!old) return load;
+  load.catch((e) => console.warn('[football-data]', e.message));
+  return old;
+}
+const loadSeason = (league) => cached(`fd:season:${league}`, 45, async () => {
   const data = await request(`/competitions/${league}/matches`);
   // 토너먼트 대진이 아직 안 정해진 경기는 팀 정보가 비어 있어서 뺀다
-  return data.matches.filter((m) => m.homeTeam?.id && m.awayTeam?.id).map(toMatch);
+  const matches = data.matches.filter((m) => m.homeTeam?.id && m.awayTeam?.id).map(toMatch);
+  seasonDisk.set(league, matches);
+  refreshed.add(league);
+  return matches;
 }, { staleSeconds: 600 });
 
 const toPlayer = (p) => ({
@@ -138,13 +152,23 @@ export async function lineupSources() {
       if (!list.some((x) => x.id === p.id)) list.push(p);
     }
   }
-  const played = (await seasonMatches('PL')).filter((m) => m.status === 'FINISHED').map((m) => m.matchday);
-  return { rosters, laligaMatches: await seasonMatches('PD'), premierWeek: Math.max(0, ...played) };
+  const lastWeek = async (league) => Math.max(0, ...(await seasonMatches(league)).filter((m) => m.status === 'FINISHED').map((m) => m.matchday));
+  return {
+    rosters,
+    laligaMatches: await seasonMatches('PD'),
+    premierWeek: await lastWeek('PL'),
+    bundesligaWeek: await lastWeek('BL1'),
+  };
 }
 
-/** 서버를 켤 때 리그별 경기와 명단을 미리 받아 둔다 */
+/** 서버를 켤 때 리그별 경기와 명단을 미리 받아 둔다. 전에 받아 둔 경기가 있으면 화면이 쓸 호출 횟수를 남기도록 천천히 */
 export async function warmUp() {
-  for (const load of [seasonMatches, squads]) for (const l of LEAGUES) await load(l.code).catch((e) => console.warn('[football-data]', e.message));
+  for (const load of [loadSeason, squads]) {
+    for (const l of LEAGUES) {
+      if (load === loadSeason && seasonDisk.get(l.code, SEASON_TTL)) await new Promise((r) => setTimeout(r, 12_000));
+      await load(l.code).catch((e) => console.warn('[football-data]', e.message));
+    }
+  }
 }
 
 export async function getScorers(league, { limit }) {

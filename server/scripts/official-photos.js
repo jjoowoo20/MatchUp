@@ -1,6 +1,6 @@
 // 이번 시즌 유니폼을 입은 공식 프로필 사진을 찾아 server/data/players.json 의 kit 에 적는다.
 //   프리미어리그: 리그 공식 사진 주소 (배경 없음)
-//   라리가: 이미 적혀 있는 이번 시즌 주소(assets.laliga.com)는 그대로 둔다. 선수 페이지에서 따로 모은 것이라 여기서 새로 찾지는 않는다
+//   라리가·분데스리가·세리에 A: 이미 적혀 있는 이번 시즌 주소(KEEP)는 그대로 둔다. 구단 페이지에서 따로 모은 것이라 여기서 새로 찾지는 않는다
 //   챔스·유로파·컨퍼런스 구단: UEFA 공식 사진. 흰 배경이라 받아 둔 뒤 cut-photos.py --uefa 로 배경을 지운다
 // 사진 자체는 저작권이 있어 커밋하지 않고 .cache/official 에만 둔다.
 // 실행: npm run players:photos   (players:build 다음에, 새 시즌이면 아래 SEASON 을 올린다)
@@ -10,6 +10,8 @@ import { photoKey, players, savePlayers } from '../src/playerIndex.js';
 import { sameName, words } from '../src/enrichers/names.js';
 
 const SEASON = 2027; // UEFA 는 시즌이 끝나는 해
+// 이번 시즌 주소에 들어 있는 글자 (분데스리가·세리에 A 는 시즌 번호)
+const KEEP = [`assets.laliga.com/squad/${SEASON - 1}/`, '-dfl-sea-0001ka', '/ed7fdc2a3e7b408b942ec177b7b956b5/'];
 const SEASON_START = new Date(`${SEASON - 1}-07-01`);
 const UA = { 'User-Agent': 'FootballInfoApp/1.0 (student project)' };
 const DIR = new URL('../.cache/official/', import.meta.url);
@@ -66,7 +68,7 @@ const count = { premier: 0, uefa: 0 };
 await Promise.all([1, 2, 3].map(async () => {
   while (queue.length) {
     const [key, p] = queue.shift();
-    let kit = players[key]?.kit?.includes(`assets.laliga.com/squad/${SEASON - 1}/`) ? players[key].kit : undefined;
+    let kit = KEEP.some((x) => players[key]?.kit?.includes(x)) ? players[key].kit : undefined;
     if (!kit && p.premier) {
       const url = `https://resources.premierleague.com/premierleague25/photos/players/500x500/${p.premier.id}.png`;
       const res = await fetch(url, { method: 'HEAD', headers: UA }).catch(() => null);

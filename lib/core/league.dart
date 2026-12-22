@@ -7,7 +7,9 @@ import 'i18n.dart';
 enum League {
   premierLeague('PL', '프리미어리그', 'Premier League'),
   championsLeague('CL', '챔피언스리그', 'Champions League'),
-  laLiga('PD', '라리가', 'La Liga');
+  laLiga('PD', '라리가', 'La Liga'),
+  bundesliga('BL1', '분데스리가', 'Bundesliga'),
+  serieA('SA', '세리에 A', 'Serie A');
 
   const League(this.code, this._ko, this._en);
 

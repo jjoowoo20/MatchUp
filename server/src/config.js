@@ -39,6 +39,8 @@ const ALL_LEAGUES = [
   { code: 'PL', name: 'Premier League', country: 'England' },
   { code: 'CL', name: 'UEFA Champions League', country: 'Europe' },
   { code: 'PD', name: 'La Liga', country: 'Spain' },
+  { code: 'BL1', name: 'Bundesliga', country: 'Germany' },
+  { code: 'SA', name: 'Serie A', country: 'Italy' },
 ];
 // 키 없이 쓰는 데이터(thesportsdb, mock)는 프리미어리그만 지원
 export const LEAGUES = config.provider === 'football-data'

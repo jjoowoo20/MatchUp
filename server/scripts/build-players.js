@@ -95,7 +95,7 @@ const write = () => {
   // 서버가 그동안 찾은 TheSportsDB 사진도 합친다
   let cache = {};
   try { cache = JSON.parse(fs.readFileSync(new URL('../.cache/photos.json', import.meta.url), 'utf8')); } catch { /* 없음 */ }
-  const out = {};
+  const out = { ...saved }; // 구단 화면에서만 나오는 유스 선수처럼 명단에 없는 사람도 남긴다
   for (const [key, p] of [...people].sort(([a], [b]) => (a < b ? -1 : 1))) {
     const cut = p.photo ?? (cache[key]?.url?.includes('/cutout/') ? cache[key].url : undefined);
     if (p.q || p.img || p.kit || cut) out[key] = { q: p.q, kit: p.kit, photo: cut, img: p.img };

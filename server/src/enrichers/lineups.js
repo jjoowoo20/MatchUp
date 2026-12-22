@@ -1,5 +1,5 @@
 // 구단별 포메이션과 주전 라인업. 최근 5경기의 실제 선발 명단으로 정한다.
-//   프리미어리그: 리그 공식 경기 자료 / 라리가: 공식 경기 페이지 / 그 외 챔스 구단: UEFA 경기 자료 (선수 좌표)
+//   프리미어리그·세리에 A: 리그 공식 경기 자료 / 라리가·분데스리가: 공식 경기 페이지 / 그 외 챔스 구단: UEFA 경기 자료
 // 결과: { 구단 번호: { formation, date, matches, rows: [[선수, …], …] } }  rows 는 골키퍼부터, 각 줄은 왼쪽부터(공격 방향 기준)
 import fs from 'node:fs';
 import { players as known, photoKey } from '../playerIndex.js';
@@ -8,13 +8,14 @@ import { sameName } from './names.js';
 const DATA = new URL('../../data/lineups.json', import.meta.url);
 const CACHE = new URL('../../.cache/lineups.json', import.meta.url);
 const read = (file) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; } };
-const MAP = read(new URL('../../data/lineup-teams.json', import.meta.url)) ?? { premier: {}, laliga: {}, uefa: {} };
+const MAP = read(new URL('../../data/lineup-teams.json', import.meta.url)) ?? { premier: {}, laliga: {}, bundesliga: {}, serieA: {}, uefa: {} };
 const ROLES = read(new URL('../../data/roles.json', import.meta.url)) ?? {}; // 세부 포지션: { "이름|생일": "FB:L" } (왼쪽 풀백)
 
 const SEASON = 2026;
 const GAMES = 5;
 const MAX_AGE = 3 * 24 * 3600 * 1000;
 const UA = { 'User-Agent': 'FootballInfoApp/1.0 (student project)' };
+const SERIE_A = 'https://api-sdp.legaseriea.it/v1/serie-a/football/seasons/serie-a%3A%3AFootball_Season%3A%3Aed7fdc2a3e7b408b942ec177b7b956b5'; // 2026-27
 const PREMIER = 'https://sdp-prem-prod.premier-league-prod.pulselive.com/api';
 
 let data = [read(CACHE), read(DATA)].filter(Boolean).sort((a, b) => b.at - a.at)[0] ?? { at: 0, teams: {} };
@@ -31,7 +32,7 @@ async function get(url, type = 'json') {
 /** 외부 선수 → 우리 선수. 유니폼 사진 주소에 들어 있는 번호가 가장 확실하고, 없으면 같은 구단 안에서 이름으로 */
 function matcher(roster) {
   const list = roster.map((p) => ({ ...p, kit: known[photoKey(p.name, p.dateOfBirth?.slice(0, 10))]?.kit ?? '' }));
-  const byKit = (id) => id && list.find((p) => p.kit.endsWith(`/${id}.png`) || p.kit === `uefa:${id}` || p.kit.includes(`/p${id}/`));
+  const byKit = (id) => id && list.find((p) => p.kit.endsWith(`/${id}.png`) || p.kit === `uefa:${id}` || p.kit.includes(`/p${id}/`) || (id.length > 8 && p.kit.includes(id)));
   const byName = (names) => {
     let best = null;
     let top = 0;
@@ -178,8 +179,75 @@ function fit(outfield) {
   return best;
 }
 
+/** 줄 높이(y, 큰 쪽이 수비)와 좌우(x, 작은 쪽이 왼쪽)가 있는 자료 → 포메이션 숫자대로 줄을 나눈다 */
+function byPosition(outfield, formation) {
+  const sorted = [...outfield].sort((a, b) => b.y - a.y);
+  const sizes = formation.split('-').map(Number);
+  if (sizes.reduce((a, b) => a + b, 0) !== sorted.length) return null;
+  return sizes.map((n) => sorted.splice(0, n).sort((a, b) => a.x - b.x));
+}
+
+async function serieA(rosters, add) {
+  const left = Object.fromEntries(Object.values(MAP.serieA).map((id) => [id, GAMES]));
+  const { matches } = await get(`${SERIE_A}/matches?locale=en-GB`);
+  const done = matches.filter((m) => m.status === 'FINISHED').sort((a, b) => b.matchDateUtc.localeCompare(a.matchDateUtc));
+  for (const m of done) {
+    const sides = ['home', 'away'].filter((s) => left[MAP.serieA[m[s].teamId]] > 0);
+    if (!sides.length) continue;
+    const lineups = await get(`${SERIE_A}/matches/${encodeURIComponent(m.matchId)}/lineups?locale=en-GB`);
+    for (const s of sides) {
+      const team = MAP.serieA[m[s].teamId];
+      const { fielded = [], tacticalFormation: formation } = lineups[s] ?? {};
+      const spots = fielded.map((p) => ({ p, x: Number(p.tacticalXPosition), y: Number(p.tacticalYPosition) }));
+      const keeper = spots.find((q) => q.p.isGoalkeeper);
+      const rows = keeper && formation && spots.every((q) => Number.isFinite(q.y)) && byPosition(spots.filter((q) => q !== keeper), formation);
+      if (!rows) continue;
+      const find = matcher(rosters.get(team) ?? []);
+      left[team]--;
+      add(team, {
+        date: m.matchDateUtc.slice(0, 10),
+        formation,
+        rows: [[keeper], ...rows].map((row) => row.map(({ p }) => find({
+          id: p.playerId.split('::').pop(), names: [p.shortName, p.displayName], number: Number(p.bibNumber) || null,
+        }))),
+      });
+    }
+  }
+}
+
+async function bundesliga(rosters, add, { bundesligaWeek }) {
+  const left = Object.fromEntries(Object.values(MAP.bundesliga).map((id) => [id, GAMES]));
+  const base = `https://www.bundesliga.com/en/bundesliga/matchday/${SEASON}-${SEASON + 1}`;
+  for (let week = bundesligaWeek; week > 0 && week > bundesligaWeek - GAMES - 1; week--) {
+    const list = await get(`${base}/${week}`, 'text');
+    const slugs = new Set([...list.matchAll(new RegExp(`matchday/${SEASON}-${SEASON + 1}/${week}/([a-z0-9-]+-vs-[a-z0-9-]+)`, 'g'))].map((m) => m[1]));
+    for (const slug of slugs) {
+      const teams = slug.split('-vs-').map((x) => MAP.bundesliga[x]);
+      if (!teams.some((t) => left[t] > 0)) continue;
+      const html = await get(`${base}/${week}/${slug}/lineup`, 'text');
+      const date = html.match(/"plannedKickOff":"(\d{4}-\d{2}-\d{2})/)?.[1] ?? html.match(/"startDate":"(\d{4}-\d{2}-\d{2})/)?.[1];
+      // 페이지 안에 원정, 홈 순서로 들어 있다
+      for (const [side, team] of [['home', teams[0]], ['away', teams[1]]]) {
+        const from = html.indexOf(`"${side}":{"bench"`);
+        const at = html.indexOf('"startingEleven":', from);
+        const formation = html.slice(at).match(/"tacticalFormationName":"([\d-]+)"/)?.[1];
+        if (from < 0 || at < 0 || !date || !formation || !(left[team] > 0)) continue;
+        const part = html.slice(at, html.indexOf('"tacticalFormationName"', at));
+        const spots = [...part.matchAll(/"dflDatalibraryObjectId":"([^"]+)"[^}]*?"name":"([^"]+)","position":\{"x":([\d.]+),"y":([\d.]+)\},"role":"([A-Z]+)","shirtNumber":(\d+)/g)]
+          .map(([, id, name, x, y, role, number]) => ({ id: id.toLowerCase(), name, x: Number(x), y: Number(y), role, number: Number(number) }));
+        const keeper = spots.find((p) => p.role === 'GOALKEEPER');
+        const rows = keeper && spots.length === 11 && byPosition(spots.filter((p) => p !== keeper), formation);
+        if (!rows) continue;
+        const find = matcher(rosters.get(team) ?? []);
+        left[team]--;
+        add(team, { date, formation, rows: [[keeper], ...rows].map((row) => row.map((p) => find({ id: p.id, names: [p.name], number: p.number }))) });
+      }
+    }
+  }
+}
+
 async function uefa(rosters, add) {
-  const skip = new Set(Object.values(MAP.premier));
+  const skip = new Set([MAP.premier, MAP.bundesliga, MAP.serieA].flatMap((m) => Object.values(m)));
   const left = Object.fromEntries(Object.values(MAP.uefa).filter((id) => !skip.has(id)).map((id) => [id, GAMES]));
   const matches = [];
   for (const competition of [1, 14, 2019]) { // 챔스, 유로파, 컨퍼런스
@@ -208,12 +276,12 @@ async function uefa(rosters, add) {
   }
 }
 
-/** 새로 받아서 저장한다. rosters: Map(구단 번호 → 선수들), laligaMatches: 이번 시즌 라리가 경기, premierWeek: 프리미어리그 최근 라운드 */
-export async function refreshLineups({ rosters, laligaMatches, premierWeek, file = CACHE }) {
+/** 새로 받아서 저장한다. rosters: Map(구단 번호 → 선수들), laligaMatches: 이번 시즌 라리가 경기, premierWeek·bundesligaWeek: 최근 라운드 */
+export async function refreshLineups({ rosters, laligaMatches, premierWeek, bundesligaWeek, file = CACHE }) {
   const games = {};
   const add = (team, game) => (games[team] ??= []).push(game);
-  for (const [name, load] of [['프리미어리그', premier], ['라리가', laliga], ['UEFA', uefa]]) {
-    await load(rosters, add, { laligaMatches, premierWeek }).catch((e) => console.warn(`[라인업] ${name}:`, e.message));
+  for (const [name, load] of [['프리미어리그', premier], ['라리가', laliga], ['분데스리가', bundesliga], ['세리에 A', serieA], ['UEFA', uefa]]) {
+    await load(rosters, add, { laligaMatches, premierWeek, bundesligaWeek }).catch((e) => console.warn(`[라인업] ${name}:`, e.message));
   }
   const teams = { ...data.teams }; // 이번에 못 받은 구단은 전 것을 그대로
   for (const [team, list] of Object.entries(games)) teams[team] = choose(list) ?? teams[team];

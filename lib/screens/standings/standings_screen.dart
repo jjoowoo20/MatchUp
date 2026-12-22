@@ -24,6 +24,7 @@ bool get _isChampionsLeague =>
 
 /// 순위 구역
 /// - 리그: 1~4 챔스, 5 유로파, 하위 3팀 강등
+/// - 분데스리가: 마지막 두 팀만 바로 강등, 그 위 한 팀은 승강 플레이오프
 /// - 챔피언스리그: 1~8 16강 직행, 9~24 플레이오프, 25위부터 탈락
 Color? _zoneColor(int position, int total) {
   if (_isChampionsLeague) {
@@ -33,7 +34,8 @@ Color? _zoneColor(int position, int total) {
   }
   if (position <= 4) return AppColors.championsLeague;
   if (position == 5) return AppColors.europaLeague;
-  if (total >= 10 && position > total - 3) return AppColors.relegation;
+  final direct = LeagueState.current.value == League.bundesliga ? 2 : 3;
+  if (total >= 10 && position > total - direct) return AppColors.relegation;
   return null;
 }
 
