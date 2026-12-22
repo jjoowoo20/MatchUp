@@ -6,7 +6,7 @@ import { provider } from '../providers/index.js';
 import { flagOf } from '../enrichers/flags.js';
 import { findPlayerProfile } from '../enrichers/theSportsDb.js';
 import { playerBio, playerStory } from '../enrichers/wikidata.js';
-import { knownPlayer } from '../playerIndex.js';
+import { clubInfo, kitPhoto, knownPlayer } from '../playerIndex.js';
 
 export const footballRouter = Router();
 const ttl = config.cacheTtlSeconds;
@@ -52,7 +52,16 @@ footballRouter.get('/leagues/:league/scorers', async (req, res, next) => {
 // GET /api/teams/57  (구단 정보 + 선수 명단)
 footballRouter.get('/teams/:id', async (req, res, next) => {
   try {
-    res.json(await cached(`team:${req.params.id}`, ttl * 10, () => provider.getTeam(req.params.id)));
+    const team = await cached(`team:${req.params.id}`, ttl * 10, () => provider.getTeam(req.params.id));
+    const info = clubInfo[team.id];
+    res.json(info ? {
+      ...team,
+      venue: info.venue[0],
+      venueKo: info.venue[1],
+      coach: info.coach?.name[0] ?? null,
+      coachKo: info.coach?.name[1] ?? null,
+      coachPhoto: Boolean(kitPhoto({ kit: info.coach?.photo })),
+    } : team);
   } catch (e) { next(e); }
 });
 

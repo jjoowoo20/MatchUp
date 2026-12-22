@@ -12,6 +12,10 @@ export const players = read(FILE);
 const CAREERS = new URL('../data/careers.json', import.meta.url);
 export const careers = { clubs: {}, labels: {}, pages: {}, stories: {}, ...read(CAREERS) };
 
+/** 지금 경기장과 감독 { 구단 번호: { venue: [영어, 한국어], coach: { name: [영어, 한국어], photo } | null } }
+ *  football-data 자료가 오래돼서 이쪽을 먼저 쓴다. 감독이 바뀌면 이 파일을 고친다 */
+export const clubInfo = read(new URL('../data/clubs.json', import.meta.url));
+
 /** 경력에 나오는 다른 구단 로고 { "위키데이터 번호" 또는 "~이름": 주소 }. 빠진 구단은 이 파일에 직접 추가하면 된다 */
 export const clubCrests = read(new URL('../data/club-crests.json', import.meta.url));
 
@@ -32,7 +36,9 @@ const OFFICIAL = new URL('../.cache/official/', import.meta.url);
 /** 현 소속팀 유니폼 사진: { url } 또는 { file }, 없으면 null */
 export function kitPhoto(known) {
   if (known?.kit?.startsWith('https:')) return { url: known.kit };
-  const file = known?.kit && new URL(`${known.kit.replace('uefa:', '')}.webp`, OFFICIAL);
+  const [kind, id] = known?.kit?.split(':') ?? [];
+  if (kind === 'cutout') return { file: new URL(`${id}.webp`, CUTOUTS) };
+  const file = id && new URL(`${id}.webp`, OFFICIAL);
   return file && fs.existsSync(file) ? { file } : null;
 }
 export const cutoutFile = (q) => (q && cutouts.has(`${q}.webp`) ? new URL(`${q}.webp`, CUTOUTS) : null);

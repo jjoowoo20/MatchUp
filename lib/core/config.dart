@@ -20,6 +20,10 @@ class AppConfig {
   static String imageUrl(String url) =>
       '$apiBaseUrl/img?url=${Uri.encodeQueryComponent(url)}';
 
+  /// 구단 감독 사진. 없으면 서버가 404.
+  static String coachPhotoUrl(int teamId, String coach) =>
+      '$apiBaseUrl/photos/coach/$teamId?n=${Uri.encodeQueryComponent(coach)}';
+
   /// 이름(+생년월일)으로 선수 얼굴 사진을 찾아주는 서버 주소. 없으면 서버가 404.
   static String playerPhotoUrl(String name, {String? dateOfBirth}) {
     final q = {

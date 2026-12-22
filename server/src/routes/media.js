@@ -2,7 +2,7 @@
 import fs from 'node:fs/promises';
 import { Router } from 'express';
 import { findPlayerPhoto } from '../enrichers/theSportsDb.js';
-import { cutoutFile, kitPhoto, knownPlayer, photoKey } from '../playerIndex.js';
+import { clubInfo, cutoutFile, kitPhoto, knownPlayer, photoKey } from '../playerIndex.js';
 import { readImage, writeImage } from '../imageCache.js';
 import { getCachedPhoto, setCachedPhoto } from '../photoCache.js';
 import { config } from '../config.js';
@@ -122,6 +122,16 @@ const waitAtMost = (promise, ms) => {
   const timeout = new Promise((r) => { timer = setTimeout(() => r({ url: null, final: false }), ms); });
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 };
+
+// GET /api/photos/coach/57  (구단 번호)
+mediaRouter.get('/photos/coach/:teamId', async (req, res, next) => {
+  try {
+    const photo = kitPhoto({ kit: clubInfo[req.params.teamId]?.coach?.photo });
+    if (!photo) return res.status(404).json({ error: '사진 없음' });
+    // 감독은 시즌 중에도 바뀌므로 하루만 기억하게 한다
+    sendImage(res, photo.file ? { type: 'image/webp', body: await fs.readFile(photo.file) } : await fetchImage(photo.url), 86_400);
+  } catch (e) { next(e); }
+});
 
 // GET /api/photos/player?name=Bukayo%20Saka&dob=2001-09-05  → 이미지, 없으면 404
 mediaRouter.get('/photos/player', async (req, res, next) => {

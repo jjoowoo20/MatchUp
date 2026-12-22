@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/config.dart';
 import '../../core/labels.dart';
 import '../../core/theme.dart';
 import '../../models/favorite.dart';
@@ -180,20 +181,40 @@ class _TeamBody extends StatelessWidget {
               const SizedBox(height: 14),
               Wrap(
                 alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.end,
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  if (detail.venue != null)
-                    HeaderChip(detail.venue!, icon: Icons.stadium_outlined),
+                  if (detail.displayVenue != null)
+                    HeaderChip(
+                      detail.displayVenue!,
+                      icon: Icons.stadium_outlined,
+                    ),
                   if (detail.founded != null)
                     HeaderChip(
-                      tr('창단 ${detail.founded}', 'Founded ${detail.founded}'),
-                      icon: Icons.history,
+                      tr('창단 ${detail.founded}년', 'Founded ${detail.founded}'),
+                      leading: TeamCrest(team, size: 18),
                     ),
                   if (detail.coach != null)
-                    HeaderChip(
-                      tr('감독 ${detail.coach}', 'Manager ${detail.coach}'),
-                      icon: Icons.sports,
+                    // 상체 사진이 이름표 위에 서 있는 모양
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (detail.hasCoachPhoto)
+                          Image.network(
+                            AppConfig.coachPhotoUrl(team.id, detail.coach!),
+                            height: 120,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, _, _) => const SizedBox(),
+                          ),
+                        HeaderChip(
+                          tr(
+                            '감독 ${detail.displayCoach}',
+                            'Manager ${detail.displayCoach}',
+                          ),
+                          icon: Icons.sports,
+                        ),
+                      ],
                     ),
                 ],
               ),

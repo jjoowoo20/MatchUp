@@ -91,6 +91,7 @@ Flutter 앱 ──▶ Node.js 서버 ──▶ football-data.org       경기, �
 
 - **이적 시장이 끝나면**: `server` 에서 `npm run players:build` (선수 사진과 경력 갱신). 이어서 `npm run players:photos` 로 이번 시즌 유니폼 사진을 찾고, `server/scripts/cut-photos.py` 로 배경을 지운다 (공식 사진은 저작권 때문에 저장소에 없고 `.cache` 에만 저장된다)
 - **리그 추가**: `server/src/config.js` 의 `ALL_LEAGUES` 와 `lib/core/league.dart` 에 같은 코드를 추가
+- **감독·경기장이 바뀌면**: `server/data/clubs.json` 에서 이름(영어, 한국어)과 감독 사진 주소를 수정
 - **경력 구단 로고 추가**: `server/data/club-crests.json` 에 `"위키데이터 번호": "로고 주소"`
 - **한글 이름 추가**: `lib/core/names_ko.dart`, `lib/core/names_ko_players.dart`
 

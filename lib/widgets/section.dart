@@ -137,9 +137,16 @@ class GradientHeader extends StatelessWidget {
 
 /// 정보 칩 (히어로 헤더 위)
 class HeaderChip extends StatelessWidget {
-  const HeaderChip(this.label, {super.key, this.icon, this.image});
+  const HeaderChip(
+    this.label, {
+    super.key,
+    this.icon,
+    this.image,
+    this.leading,
+  });
   final String label;
   final IconData? icon;
+  final Widget? leading; // 아이콘 대신 (엠블럼 등)
   final String? image; // 아이콘 대신 보일 작은 그림 (국기). 못 받으면 아이콘
 
   @override
@@ -159,7 +166,10 @@ class HeaderChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (image != null) ...[
+          if (leading != null) ...[
+            leading!,
+            const SizedBox(width: 7),
+          ] else if (image != null) ...[
             ClipRRect(
               borderRadius: BorderRadius.circular(2),
               child: Image.network(

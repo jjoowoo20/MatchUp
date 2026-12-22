@@ -1,3 +1,4 @@
+import '../core/i18n.dart';
 import 'player.dart';
 import 'team.dart';
 
@@ -8,6 +9,9 @@ class TeamDetail {
     this.venue,
     this.founded,
     this.coach,
+    this.venueKo,
+    this.coachKo,
+    this.hasCoachPhoto = false,
   });
 
   final Team team;
@@ -15,6 +19,12 @@ class TeamDetail {
   final String? venue;
   final int? founded;
   final String? coach;
+  final String? venueKo;
+  final String? coachKo;
+  final bool hasCoachPhoto;
+
+  String? get displayVenue => I18n.isEn ? venue : venueKo ?? venue;
+  String? get displayCoach => I18n.isEn ? coach : coachKo ?? coach;
 
   factory TeamDetail.fromJson(Map<String, dynamic> json) => TeamDetail(
     team: Team.fromJson(json),
@@ -24,5 +34,8 @@ class TeamDetail {
     venue: json['venue'] as String?,
     founded: json['founded'] as int?,
     coach: json['coach'] as String?,
+    venueKo: json['venueKo'] as String?,
+    coachKo: json['coachKo'] as String?,
+    hasCoachPhoto: json['coachPhoto'] == true,
   );
 }
