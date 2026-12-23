@@ -15,6 +15,7 @@ import '../../widgets/match_tile.dart';
 import '../../widgets/section.dart';
 import '../../widgets/team_crest.dart';
 import '../player/player_detail_screen.dart';
+import '../players/player_search_screen.dart';
 import '../team/team_detail_screen.dart';
 import '../../core/i18n.dart';
 import '../../widgets/league_tabs.dart';
@@ -263,8 +264,17 @@ class _HomeHeader extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  Text('MatchUp', style: AppText.hud(24)),
-                  const Spacer(),
+                  // 좁은 휴대폰에서는 버튼 자리를 남기고 글자를 줄인다
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text('MatchUp', style: AppText.hud(24)),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  const PlayerSearchButton(),
+                  const SizedBox(width: 8),
                   const TopActions(),
                 ],
               ),

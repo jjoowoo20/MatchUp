@@ -47,6 +47,14 @@ String _key(String s) => s
     .replaceAll(RegExp(r'\s+'), ' ')
     .trim();
 
+/// 검색할 때 비교하는 글자: 띄어쓰기·악센트·기호를 빼고 영어, 숫자, 한글(초성 포함)만
+String searchKey(String s) => s
+    .toLowerCase()
+    .runes
+    .map((c) => _plain[c] ?? String.fromCharCode(c))
+    .join()
+    .replaceAll(RegExp('[^a-z0-9ㄱ-ㅎ가-힣]'), '');
+
 const _teams = <String, String>{
   // K리그
   'ulsan hd': '울산 HD',

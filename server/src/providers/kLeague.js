@@ -28,6 +28,10 @@ const toTeam = (code) => {
 const ofTeam = (teamId) => roster.filter((p) => p.team === Number(teamId));
 const toPlayer = (p) => ({ id: p.id, name: p.name, position: p.position, nationality: p.nationality, dateOfBirth: p.dateOfBirth });
 
+/** 검색용: 모든 구단의 선수 명단 */
+export const getRosters = () => [...new Set(roster.map((p) => p.team))]
+  .map((id) => ({ team: toTeam(codeOf(id)), players: ofTeam(id).map(toPlayer) }));
+
 // 3월에 시작해 12월에 끝난다. 새 시즌 일정이 나오기 전에는 지난 시즌을 보여준다
 const seasonYear = () => cached('kl:year', DAY / 4, async () => {
   const now = new Date();

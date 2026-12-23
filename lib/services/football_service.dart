@@ -5,6 +5,7 @@ import '../models/match.dart';
 import '../models/player.dart';
 import '../models/player_detail.dart';
 import '../models/standing.dart';
+import '../models/team.dart';
 import '../models/team_detail.dart';
 
 /// 축구 데이터 조회. 실제 축구 API가 아니라 우리 Node 서버를 호출한다.
@@ -55,6 +56,19 @@ class FootballService {
         await _api.get('/teams/$teamId/matches', query: {'limit': '$limit'})
             as List;
     return data.map((e) => Match.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  /// 검색용 전체 선수 명단 (모든 리그)
+  Future<List<({Player player, Team team})>> getAllPlayers() async {
+    final data = await _api.get('/players') as List;
+    final seen = <int>{};
+    return [
+      for (final row in data.cast<Map<String, dynamic>>())
+        if (Team.fromJson(row['team'] as Map<String, dynamic>) case final team)
+          for (final p in (row['players'] as List).cast<Map<String, dynamic>>())
+            if (seen.add(p['id'] as int))
+              (player: Player.fromJson(p), team: team),
+    ];
   }
 
   Future<PlayerDetail> getPlayer(int playerId) async => PlayerDetail.fromJson(

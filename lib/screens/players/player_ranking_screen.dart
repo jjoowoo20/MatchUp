@@ -12,6 +12,7 @@ import '../player/player_detail_screen.dart';
 import '../../core/i18n.dart';
 import '../../widgets/glow.dart';
 import '../../widgets/league_tabs.dart';
+import 'player_search_screen.dart';
 
 /// 선수 랭킹: 득점왕 / 도움왕 (TOP 3 시상대 + 나머지 목록)
 class PlayerRankingScreen extends StatefulWidget {
@@ -32,6 +33,7 @@ class _PlayerRankingScreenState extends State<PlayerRankingScreen> {
       child: Scaffold(
         appBar: glowAppBar(
           title: tr('선수 랭킹', 'Player rankings'),
+          actions: const [PlayerSearchButton(), SizedBox(width: 8)],
           bottom: PreferredSize(
             preferredSize: Size.fromHeight(
               const LeagueTabs().preferredSize.height + kTextTabBarHeight,

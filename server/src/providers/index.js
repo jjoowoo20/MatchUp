@@ -42,6 +42,7 @@ export const provider = {
   getTeam: (id) => forTeam(id).getTeam(id),
   getTeamMatches: (id, options) => forTeam(id).getTeamMatches(id, options),
   getPlayer: (id, options) => (isKLeaguePlayer(id) ? kLeague : base).getPlayer(id, options),
+  getRosters: async () => [...await base.getRosters?.() ?? [], ...kLeague.getRosters()],
   getTeamSchedule: async (id) => forTeam(id).getTeamSchedule?.(id) ?? null,
   lineupSources: base.lineupSources && (async () => ({ ...await base.lineupSources(), kLeague: await kLeague.lineupSource() })),
 };

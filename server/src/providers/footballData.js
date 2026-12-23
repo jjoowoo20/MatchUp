@@ -139,6 +139,13 @@ const teamRows = (league) => cached(`fd:teams:${league}`, DAY / 2, async () => {
 const squads = async (league) => new Map((await teamRows(league))
   .flatMap((r) => r.players.map((p) => [p.id, { ...p, team: r.team }])));
 
+/** 검색용: 모든 구단의 선수 명단 [{ team, players }]. 여러 대회에 나오는 구단은 한 번만 */
+export async function getRosters() {
+  const teams = new Map();
+  for (const l of LEAGUES) for (const r of await teamRows(l.code).catch(() => [])) if (!teams.has(r.team.id)) teams.set(r.team.id, r);
+  return [...teams.values()].map(({ team, players }) => ({ team, players }));
+}
+
 async function rosterPlayer(playerId) {
   for (const l of LEAGUES) {
     const player = (await squads(l.code).catch(() => null))?.get(playerId);

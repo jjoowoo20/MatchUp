@@ -139,8 +139,8 @@ class MainShell extends StatelessWidget {
               label: tr('순위', 'Table'),
             ),
             (
-              icon: Icons.emoji_events_outlined,
-              selected: Icons.emoji_events,
+              icon: Icons.person_outline_rounded,
+              selected: Icons.person_rounded,
               label: tr('선수', 'Players'),
             ),
             (

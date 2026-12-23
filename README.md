@@ -18,6 +18,7 @@
 
 - 리그별 경기 일정, 스코어, 순위, 득점·도움 랭킹 (실제 데이터)
 - 선수 정보: 대회별 시즌 기록(각 리그 공식 기록, 전체 선수), 클럽·대표팀 경력 연표, 프로필, 수상, 다음/최근 경기
+- 선수 검색: 한글, 영어, 초성으로 모든 리그의 선수 찾기
 - 구단 정보, 감독, 선수 명단, 포메이션과 주전 라인업
 - 라인업에 가장 최근 경기 평점, 그 경기에 안 뛴 선수는 마지막으로 뛴 경기 평점 (K리그는 공식 평점, 나머지 리그와 UEFA 대회는 공식 경기 기록으로 계산, 분데스리가는 골·도움·카드 등 기본 기록만 사용)
 - 선수의 골 세리머니, 구단의 역사적인 순간 사진 (화면에 출처 표시)
@@ -88,6 +89,7 @@ Flutter 앱 ──▶ Node.js 서버 ──▶ football-data.org       경기, �
 | GET | `/api/leagues/:code/standings` | 순위 |
 | GET | `/api/leagues/:code/matches?from=&to=` | 기간별 경기 |
 | GET | `/api/leagues/:code/scorers?limit=` | 득점·도움 랭킹 |
+| GET | `/api/players` | 전체 선수 명단 (검색용) |
 | GET | `/api/teams/:id`, `/api/teams/:id/matches` | 구단 정보, 최근 경기 |
 | GET | `/api/players/:id?league=` | 선수 정보 |
 | GET | `/api/photos/player?name=&dob=` | 선수 사진 |

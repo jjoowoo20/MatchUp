@@ -129,6 +129,13 @@ function withCurrentClub(clubs, team) {
   return list.map((c) => (c.teamId ? { ...c, crest: isKLeagueTeam(c.teamId) ? crestOf(codeOf(c.teamId)) : null } : c));
 }
 
+// GET /api/players  (검색용 전체 선수 명단. 한글 이름은 앱에 있어서 찾는 일은 앱이 한다)
+footballRouter.get('/players', async (req, res, next) => {
+  try {
+    res.json(await cached('rosters', 3600, () => provider.getRosters(), { staleSeconds: 86_400 }));
+  } catch (e) { next(e); }
+});
+
 // GET /api/players/44?league=PL  (선수 상세: 기본 정보 + 시즌 기록 + 클럽 경력 + 대표팀 + 최근/다음 경기 + 프로필)
 footballRouter.get('/players/:id', async (req, res, next) => {
   try {
