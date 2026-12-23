@@ -61,6 +61,15 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # 한글 글꼴 (Noto Sans KR 에서 자주 쓰는 한글 2,350자만 남긴 것, SIL Open Font License).
+  # 없으면 웹에서 처음 보는 글자가 나올 때마다 글꼴을 받아 와서 화면이 멈춘다
+  fonts:
+    - family: NotoSansKR
+      fonts:
+        - asset: assets/fonts/NotoSansKR.ttf
+  licenses:
+    - assets/fonts/OFL.txt
+
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg

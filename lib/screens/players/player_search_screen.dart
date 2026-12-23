@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/i18n.dart';
@@ -68,14 +70,37 @@ class _PlayerSearchScreenState extends State<PlayerSearchScreen> {
     return all;
   }
 
+  /// 결과를 보여줄 검색어. 친 글자는 바로 보이고, 목록은 잠깐 멈췄을 때만 다시 그린다
+  final _query = ValueNotifier('');
+  Timer? _pause;
+
+  void _onTyped(String text) {
+    _pause?.cancel();
+    if (text.trim().isEmpty) {
+      _query.value = '';
+    } else {
+      _pause = Timer(
+        const Duration(milliseconds: 180),
+        () => _query.value = text,
+      );
+    }
+  }
+
+  void _showNow(String text) {
+    _pause?.cancel();
+    _query.value = text;
+  }
+
   @override
   void dispose() {
+    _pause?.cancel();
+    _query.dispose();
     _text.dispose();
     super.dispose();
   }
 
-  List<_Entry> _find(List<_Entry> all) {
-    final q = searchKey(_text.text);
+  List<_Entry> _find(List<_Entry> all, String query) {
+    final q = searchKey(query);
     final byScore = <int, List<_Entry>>{};
     for (final e in all) {
       final score = e.key.match(q);
@@ -90,27 +115,36 @@ class _PlayerSearchScreenState extends State<PlayerSearchScreen> {
       appBar: AppBar(
         toolbarHeight: 68,
         titleSpacing: 0,
-        flexibleSpace: const Glow(child: SizedBox.expand()),
+        flexibleSpace: const RepaintBoundary(
+          child: Glow(child: SizedBox.expand()),
+        ),
         title: Padding(
           padding: const EdgeInsets.only(right: 16),
           child: TextField(
             controller: _text,
             autofocus: true,
             textInputAction: TextInputAction.search,
-            onChanged: (_) => setState(() {}),
+            onChanged: _onTyped,
+            onSubmitted: _showNow,
             style: TextStyle(fontSize: 16, color: AppColors.ink),
             decoration: InputDecoration(
               isDense: true,
               hintText: tr('선수 이름 (예: 비니시우스, ㅂㄴㅅ)', 'Player name'),
               hintStyle: TextStyle(color: AppColors.muted),
               prefixIcon: Icon(Icons.search_rounded, color: AppColors.muted),
-              suffixIcon: _text.text.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: tr('지우기', 'Clear'),
-                      icon: const Icon(Icons.close_rounded),
-                      onPressed: () => setState(_text.clear),
-                    ),
+              suffixIcon: ListenableBuilder(
+                listenable: _text,
+                builder: (_, button) =>
+                    Visibility(visible: _text.text.isNotEmpty, child: button!),
+                child: IconButton(
+                  tooltip: tr('지우기', 'Clear'),
+                  icon: const Icon(Icons.close_rounded),
+                  onPressed: () {
+                    _text.clear();
+                    _showNow('');
+                  },
+                ),
+              ),
             ),
           ),
         ),
@@ -118,51 +152,54 @@ class _PlayerSearchScreenState extends State<PlayerSearchScreen> {
       body: AsyncView<List<_Entry>>(
         future: _future,
         onRetry: () => setState(() => _future = _load()),
-        builder: (context, all) {
-          if (_text.text.trim().isEmpty) {
-            return MessageView(
-              icon: Icons.person_search_rounded,
-              title: tr('선수 이름을 입력해 보세요', 'Type a player name'),
-              message: tr(
-                '한글, 영어, 초성으로 찾을 수 있어요',
-                'Accents and spaces do not matter',
-              ),
-            );
-          }
-          final found = _find(all);
-          if (found.isEmpty) {
-            return MessageView(
-              icon: Icons.search_off_rounded,
-              title: tr('찾는 선수가 없어요', 'No players found'),
-              message: tr('이름을 짧게 치거나 영어로 쳐 보세요', 'Try a shorter name'),
-            );
-          }
-          // 보이는 줄만 그리고, 보이는 사진만 받는다
-          return CustomScrollView(
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            slivers: [
-              SliverPadding(
-                padding: const EdgeInsets.all(16),
-                sliver: DecoratedSliver(
-                  decoration: ShapeDecoration(
-                    color: AppColors.panel,
-                    shape: appShape(),
-                  ),
-                  sliver: SliverList.separated(
-                    itemCount: found.length,
-                    separatorBuilder: (_, _) =>
-                        const Divider(indent: 16, endIndent: 16),
-                    itemBuilder: (_, i) => Material(
-                      key: ValueKey(found[i].player.id),
-                      type: MaterialType.transparency,
-                      child: _ResultTile(found[i]),
+        builder: (context, all) => ValueListenableBuilder(
+          valueListenable: _query,
+          builder: (context, query, _) {
+            if (query.trim().isEmpty) {
+              return MessageView(
+                icon: Icons.person_search_rounded,
+                title: tr('선수 이름을 입력해 보세요', 'Type a player name'),
+                message: tr(
+                  '한글, 영어, 초성으로 찾을 수 있어요',
+                  'Accents and spaces do not matter',
+                ),
+              );
+            }
+            final found = _find(all, query);
+            if (found.isEmpty) {
+              return MessageView(
+                icon: Icons.search_off_rounded,
+                title: tr('찾는 선수가 없어요', 'No players found'),
+                message: tr('이름을 짧게 치거나 영어로 쳐 보세요', 'Try a shorter name'),
+              );
+            }
+            // 보이는 줄만 그리고, 보이는 사진만 받는다
+            return CustomScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.all(16),
+                  sliver: DecoratedSliver(
+                    decoration: ShapeDecoration(
+                      color: AppColors.panel,
+                      shape: appShape(),
+                    ),
+                    sliver: SliverList.separated(
+                      itemCount: found.length,
+                      separatorBuilder: (_, _) =>
+                          const Divider(indent: 16, endIndent: 16),
+                      itemBuilder: (_, i) => Material(
+                        key: ValueKey(found[i].player.id),
+                        type: MaterialType.transparency,
+                        child: _ResultTile(found[i]),
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     );
   }

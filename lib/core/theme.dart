@@ -117,6 +117,9 @@ OutlinedBorder pill({BorderSide side = BorderSide.none}) =>
 double bottomSpace(BuildContext context) =>
     24 + MediaQuery.paddingOf(context).bottom;
 
+/// 한글은 앱에 넣어 둔 글꼴로 (pubspec.yaml)
+const fontFallback = ['NotoSansKR'];
+
 class AppTheme {
   AppTheme._();
 
@@ -131,7 +134,11 @@ class AppTheme {
       onSurface: AppColors.ink,
       error: AppColors.relegation,
     );
-    final base = ThemeData(colorScheme: scheme, useMaterial3: true);
+    final base = ThemeData(
+      colorScheme: scheme,
+      useMaterial3: true,
+      fontFamilyFallback: fontFallback,
+    );
     final text = base.textTheme.apply(
       bodyColor: AppColors.ink,
       displayColor: AppColors.ink,
@@ -170,7 +177,11 @@ class AppTheme {
       ),
       listTileTheme: ListTileThemeData(
         iconColor: AppColors.muted,
-        subtitleTextStyle: TextStyle(color: AppColors.muted, fontSize: 12),
+        subtitleTextStyle: TextStyle(
+          color: AppColors.muted,
+          fontSize: 12,
+          fontFamilyFallback: fontFallback,
+        ),
       ),
       tabBarTheme: TabBarThemeData(
         labelColor: AppColors.onAccent,
@@ -178,7 +189,11 @@ class AppTheme {
         indicator: ShapeDecoration(color: AppColors.accent, shape: pill()),
         indicatorSize: TabBarIndicatorSize.tab,
         splashBorderRadius: BorderRadius.circular(99),
-        labelStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+        labelStyle: const TextStyle(
+          fontWeight: FontWeight.w800,
+          fontSize: 15,
+          fontFamilyFallback: fontFallback,
+        ),
         dividerColor: Colors.transparent,
       ),
       dividerTheme: DividerThemeData(
@@ -198,7 +213,10 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.panel,
-        labelStyle: TextStyle(color: AppColors.muted),
+        labelStyle: TextStyle(
+          color: AppColors.muted,
+          fontFamilyFallback: fontFallback,
+        ),
         border: field(AppColors.line),
         enabledBorder: field(AppColors.line),
         focusedBorder: field(AppColors.accent, 1.5),
@@ -231,12 +249,19 @@ class AppTheme {
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.panelHigh,
-        contentTextStyle: TextStyle(color: AppColors.ink),
+        contentTextStyle: TextStyle(
+          color: AppColors.ink,
+          fontFamilyFallback: fontFallback,
+        ),
         shape: appShape(radius: 18, side: BorderSide(color: AppColors.accent)),
       ),
       tooltipTheme: TooltipThemeData(
         decoration: ShapeDecoration(color: AppColors.panelHigh, shape: pill()),
-        textStyle: TextStyle(color: AppColors.ink, fontSize: 12),
+        textStyle: TextStyle(
+          color: AppColors.ink,
+          fontSize: 12,
+          fontFamilyFallback: fontFallback,
+        ),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       ),
     );

@@ -3,6 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:match_up/app.dart';
 import 'package:match_up/core/player_search.dart';
+import 'package:match_up/models/player.dart';
+import 'package:match_up/models/team.dart';
+import 'package:match_up/screens/players/player_search_screen.dart';
+import 'package:match_up/services/football_service.dart';
 
 void main() {
   setUpAll(() => initializeDateFormatting('ko'));
@@ -46,4 +50,44 @@ void main() {
     expect(find.byType(TextField), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('글자를 치면 잠깐 뒤에 결과가 나오고, 지우면 사라진다', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(home: PlayerSearchScreen(service: _FakeService())),
+    );
+    await tester.pump();
+    await tester.enterText(find.byType(TextField), 'belling');
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byType(ListTile), findsNothing);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.byType(ListTile), findsOneWidget);
+
+    // 엔터를 치면 기다리지 않는다
+    await tester.enterText(find.byType(TextField), '없는이름');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pump();
+    expect(find.byType(ListTile), findsNothing);
+
+    await tester.enterText(find.byType(TextField), 'mbappe');
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.byType(ListTile), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.pump();
+    expect(find.byType(ListTile), findsNothing);
+  });
+}
+
+class _FakeService extends FootballService {
+  @override
+  Future<List<({Player player, Team team})>> getAllPlayers() async => [
+    for (final (i, name) in ['Jude Bellingham', 'Kylian Mbappé'].indexed)
+      (
+        player: Player.fromJson({'id': i, 'name': name}),
+        team: Team.fromJson({
+          'id': 86,
+          'name': 'Real Madrid',
+          'shortName': 'Real Madrid',
+        }),
+      ),
+  ];
 }
