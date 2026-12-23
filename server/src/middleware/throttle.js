@@ -1,8 +1,10 @@
 // 같은 사람이 짧은 시간에 너무 많이 요청하면 막는다 (비밀번호 마구 넣어 보기 방지)
 const isLocal = (ip) => ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
 
-/** 공유 링크(Cloudflare 터널)로 온 요청은 모두 이 컴퓨터에서 온 것처럼 보이므로, 그때만 터널이 적어 준 주소를 믿는다 */
-const addressOf = (req) => (isLocal(req.socket.remoteAddress) && req.get('cf-connecting-ip')) || req.socket.remoteAddress;
+// 공유 링크(Cloudflare 터널)나 온라인 서버(Render)로 온 요청은 모두 중간 서버에서 온 것처럼 보인다.
+// 그때만 중간 서버가 적어 준 주소를 믿는다
+const behindProxy = (req) => Boolean(process.env.RENDER) || isLocal(req.socket.remoteAddress);
+const addressOf = (req) => (behindProxy(req) && req.get('cf-connecting-ip')) || req.socket.remoteAddress;
 
 export function throttle({ max, minutes }) {
   const seen = new Map(); // 주소 → { count, until }

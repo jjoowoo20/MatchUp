@@ -11,7 +11,8 @@
     "players:build": "node scripts/build-players.js",
     "players:photos": "node scripts/official-photos.js",
     "kleague:build": "node scripts/build-kleague.js",
-    "lineups:build": "node scripts/build-lineups.js"
+    "lineups:build": "node scripts/build-lineups.js",
+    "web:copy": "node scripts/copy-web.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -21,5 +22,8 @@
     "jsonwebtoken": "^9.0.3",
     "mysql2": "^3.27.0",
     "sharp": "^0.35.6"
+  },
+  "engines": {
+    "node": "24.x"
   }
 }

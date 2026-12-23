@@ -24,6 +24,8 @@ export const config = {
     database: process.env.DB_NAME ?? 'matchup',
     // MySQL 8 기본 인증(caching_sha2_password)을 TLS 없이 쓰려면 필요. 로컬 개발에서만 true.
     allowPublicKeyRetrieval: process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL === 'true',
+    // 온라인 DB 는 암호화된 연결만 쓴다. DB_SSL_CA: DB 회사가 주는 인증서(ca.pem) 내용
+    ...(process.env.DB_SSL_CA && { ssl: { ca: process.env.DB_SSL_CA.replaceAll('\\n', '\n') } }),
   },
 };
 
