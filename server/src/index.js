@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cors from 'cors';
 import { config, LEAGUES } from './config.js';
@@ -19,6 +20,9 @@ app.use('/api', footballRouter);
 app.use('/api', mediaRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/favorites', favoritesRouter);
+
+// 웹 앱도 같은 주소에서 열리게 한다 (공유 링크 하나로 앱과 API 를 함께). flutter 로 빌드한 것이 있을 때만
+app.use(express.static(fileURLToPath(new URL('../../build/web', import.meta.url))));
 
 app.use((req, res) => res.status(404).json({ error: 'Not Found' }));
 

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { pool } from '../db.js';
 import { requireUser, signToken } from '../middleware/auth.js';
+import { throttle } from '../middleware/throttle.js';
 
 export const authRouter = Router();
 
@@ -12,7 +13,7 @@ const toUser = (row) => ({ id: row.id, email: row.email, nickname: row.nickname 
 const LOGIN_FAILED = '이메일 또는 비밀번호가 올바르지 않습니다.';
 
 // POST /api/auth/register  { email, password, nickname }
-authRouter.post('/register', async (req, res, next) => {
+authRouter.post('/register', throttle({ max: 10, minutes: 60 }), async (req, res, next) => {
   try {
     const email = String(req.body?.email ?? '').trim().toLowerCase();
     const password = String(req.body?.password ?? '');
@@ -38,7 +39,7 @@ authRouter.post('/register', async (req, res, next) => {
 });
 
 // POST /api/auth/login  { email, password }
-authRouter.post('/login', async (req, res, next) => {
+authRouter.post('/login', throttle({ max: 20, minutes: 10 }), async (req, res, next) => {
   try {
     const email = String(req.body?.email ?? '').trim().toLowerCase();
     const password = String(req.body?.password ?? '');

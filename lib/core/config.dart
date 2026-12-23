@@ -12,6 +12,11 @@ class AppConfig {
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       return 'http://10.0.2.2:3000/api';
     }
+    // 서버가 웹 앱까지 함께 열어 준 경우(공유 링크) 같은 주소를 쓴다.
+    // 이 컴퓨터에서 앱만 따로 띄운 경우(localhost 의 다른 포트)는 3000번 서버
+    if (kIsWeb && Uri.base.host != 'localhost') {
+      return '${Uri.base.origin}/api';
+    }
     return 'http://localhost:3000/api';
   }
 

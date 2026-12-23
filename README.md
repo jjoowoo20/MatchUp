@@ -54,6 +54,8 @@ flutter run
 
 실제 폰에서는 PC 주소를 넣는다: `flutter run --dart-define=API_BASE_URL=http://192.168.x.x:3000/api`
 
+친구에게 링크로 보여주기: 웹 앱을 빌드(`flutter build web`)하면 서버가 3000번에서 앱까지 함께 연다. 그 상태로 `cloudflared tunnel --url http://localhost:3000` 을 켜면 나오는 주소를 보내면 된다 (PC 가 켜져 있는 동안만, 켤 때마다 주소가 바뀐다)
+
 ## 구조
 
 ```
