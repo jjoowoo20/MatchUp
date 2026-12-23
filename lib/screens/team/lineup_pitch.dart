@@ -11,10 +11,12 @@ class LineupPitch extends StatelessWidget {
     super.key,
     required this.onTapPlayer,
     this.ratings = const {},
+    this.olderRatings = const {},
   });
 
   final Lineup lineup;
   final Map<int, double> ratings; // 최근 경기 평점
+  final Set<int> olderRatings; // 그 전 경기의 평점인 선수
   final void Function(int playerId) onTapPlayer;
 
   @override
@@ -71,6 +73,7 @@ class LineupPitch extends StatelessWidget {
                         p,
                         size: size,
                         rating: ratings[p.id],
+                        older: olderRatings.contains(p.id),
                         onTap: p.id == null ? null : () => onTapPlayer(p.id!),
                       ),
                     ),
@@ -84,11 +87,18 @@ class LineupPitch extends StatelessWidget {
 }
 
 class _Spot extends StatelessWidget {
-  const _Spot(this.player, {required this.size, this.rating, this.onTap});
+  const _Spot(
+    this.player, {
+    required this.size,
+    this.rating,
+    this.older = false,
+    this.onTap,
+  });
 
   final LineupPlayer player;
   final double size;
   final double? rating;
+  final bool older;
   final VoidCallback? onTap;
 
   @override
@@ -161,7 +171,7 @@ class _Spot extends StatelessWidget {
                 ),
                 if (rating != null) ...[
                   const SizedBox(width: 4),
-                  _Rating(rating!),
+                  _Rating(rating!, older: older),
                 ],
               ],
             ),
@@ -172,22 +182,27 @@ class _Spot extends StatelessWidget {
   }
 }
 
-/// 평점: 높을수록 초록·파랑, 낮으면 주황·빨강
+/// 평점: 높을수록 초록·파랑, 낮으면 주황·빨강. 최근 경기 것이 아니면 테두리만
 class _Rating extends StatelessWidget {
-  const _Rating(this.value);
+  const _Rating(this.value, {required this.older});
   final double value;
+  final bool older;
+
+  Color get _color => switch (value) {
+    >= 8 => const Color(0xFF1E88E5),
+    >= 7 => const Color(0xFF1E9E5A),
+    >= 6 => const Color(0xFFB86E00),
+    _ => const Color(0xFFC93440),
+  };
 
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
     decoration: ShapeDecoration(
-      color: switch (value) {
-        >= 8 => const Color(0xFF1E88E5),
-        >= 7 => const Color(0xFF1E9E5A),
-        >= 6 => const Color(0xFFB86E00),
-        _ => const Color(0xFFC93440),
-      },
-      shape: pill(),
+      color: older ? Colors.transparent : _color,
+      shape: StadiumBorder(
+        side: older ? BorderSide(color: _color, width: 1.5) : BorderSide.none,
+      ),
     ),
     child: Text(
       value.toStringAsFixed(1),

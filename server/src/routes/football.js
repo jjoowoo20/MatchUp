@@ -62,9 +62,9 @@ footballRouter.get('/teams/:id', async (req, res, next) => {
     // 가장 최근 경기의 평점 (라인업의 이름 옆). 늦으면 이번에는 없이 보여준다
     const ratings = lineup && await within((async () => {
       const league = ratingLeague(team.id);
-      const last = league && (await provider.getMatches(league, {}))
-        .findLast((m) => m.status === 'FINISHED' && (m.homeTeam.id === team.id || m.awayTeam.id === team.id));
-      return latestRatings(team, last);
+      const played = league && (await provider.getMatches(league, {}))
+        .filter((m) => m.status === 'FINISHED' && (m.homeTeam.id === team.id || m.awayTeam.id === team.id));
+      return latestRatings(team, played, lineup);
     })(), 4000);
     res.json(info ? {
       ...team,

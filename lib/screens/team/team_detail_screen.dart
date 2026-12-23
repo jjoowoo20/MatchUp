@@ -334,6 +334,7 @@ class _TeamBody extends StatelessWidget {
             child: LineupPitch(
               lineup,
               ratings: detail.ratings?.players ?? const {},
+              olderRatings: detail.ratings?.older ?? const {},
               onTapPlayer: (id) => PlayerDetailScreen.open(context, id),
             ),
           ),
@@ -359,6 +360,16 @@ class _TeamBody extends StatelessWidget {
   static String _ratingNote(MatchRatings? r) {
     if (r == null) return '';
     final day = formatMatchDate(r.date);
+    final older = r.older.isEmpty
+        ? ''
+        : tr(
+            '\n테두리만 있는 평점은 그 경기에 안 뛴 선수가 마지막으로 뛴 경기의 평점',
+            '\nOutlined ratings are from the last match that player appeared in',
+          );
+    return _ratingSource(r, day) + older;
+  }
+
+  static String _ratingSource(MatchRatings r, String day) {
     return r.official
         ? tr('\n평점은 $day 경기 공식 평점', '\nOfficial ratings from $day')
         : r.basic

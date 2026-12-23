@@ -5,6 +5,7 @@
 //   세리에 A, UEFA 대회(챔스·유로파·컨퍼런스): 공식 사이트의 선수별 경기 기록으로 계산한다 (computed)
 //   분데스리가: 선수별 기록이 공개되지 않아 골, 도움, 카드, 교체, 실점, 부문별 상위 선수만으로 계산한다 (basic)
 // 리그 경기와 UEFA 경기 가운데 더 최근 것을 쓴다.
+// 라인업 선수가 그 경기에 안 뛰었으면, 마지막으로 뛴 경기의 평점을 쓴다 (older)
 import fs from 'node:fs';
 import { cached } from '../cache.js';
 import { createDiskCache } from '../diskCache.js';
@@ -23,7 +24,7 @@ async function json(url, options = {}) {
   return res.json();
 }
 
-/** match: 이 구단의 가장 최근에 끝난 경기 (kLeague 어댑터가 준 것) */
+/** match: 이 구단의 끝난 경기 (kLeague 어댑터가 준 것) */
 async function kLeague(match) {
   if (!match) return null;
   const key = `kl:${match.id}`;
@@ -51,7 +52,7 @@ const fplWeek = (week) => cached(`fpl:week:${week}`, 600, async () => (await jso
 /** BPS 14(선발 선수의 중간값) → 6.6, 30 → 7.6, 60 → 9.4 */
 const fromBps = (bps) => Math.round(Math.min(10, Math.max(3, 5.8 + bps * 0.06)) * 10) / 10;
 
-async function premier(squad) {
+async function premier(squad, before) {
   const elements = await fplPlayers();
   const byCode = new Map(elements.map((e) => [String(e.code), e]));
   // 유니폼 사진 주소에 들어 있는 번호가 판타지 리그의 선수 번호와 같다
@@ -62,7 +63,15 @@ async function premier(squad) {
   if (mine.length < 8) return null; // 프리미어리그 구단이 아니다
   const teams = Object.entries(Object.groupBy(mine, ([, e]) => e.team)).sort((a, b) => b[1].length - a[1].length);
   const team = Number(teams[0][0]);
-  const last = (await fplFixtures()).filter((f) => f.finished_provisional && f.event && (f.team_h === team || f.team_a === team))
+  // 사진 번호가 없는 선수는 같은 구단 안에서 이름으로 찾는다
+  const linked = new Set(mine.map(([id]) => id));
+  const codes = new Set(mine.map(([, e]) => e.code));
+  const find = matcher(squad.filter((p) => !linked.has(p.id)));
+  for (const e of elements.filter((x) => x.team === team && !codes.has(x.code))) {
+    const { id } = find({ names: [`${e.first_name} ${e.second_name}`, e.web_name] });
+    if (id && !linked.has(id)) { linked.add(id); mine.push([id, e]); }
+  }
+  const last = (await fplFixtures()).filter((f) => f.finished_provisional && f.event && f.kickoff_time < before && (f.team_h === team || f.team_a === team))
     .sort((a, b) => b.kickoff_time.localeCompare(a.kickoff_time))[0];
   if (!last) return null;
   const stats = new Map((await fplWeek(last.event)).map((x) => [x.id, x.stats]));
@@ -96,10 +105,10 @@ function fromStats(position, s, conceded, margin) {
     + teamPart(position, s.minutes, conceded, margin));
 }
 
-async function serieA(squad, teamId) {
+async function serieA(squad, teamId, before) {
   const sdpId = keyOf(MAP.serieA, teamId);
   const matches = await cached('ratings:sa:matches', 600, async () => (await json(`${SERIE_A}/matches?locale=en-GB`)).matches, { staleSeconds: 86_400, persist: true });
-  const m = matches.filter((x) => x.status === 'FINISHED' && (x.home.teamId === sdpId || x.away.teamId === sdpId))
+  const m = matches.filter((x) => x.status === 'FINISHED' && x.matchDateUtc < before && (x.home.teamId === sdpId || x.away.teamId === sdpId))
     .sort((a, b) => b.matchDateUtc.localeCompare(a.matchDateUtc))[0];
   if (!m) return null;
   const key = `sa:${m.matchId}:${teamId}`;
@@ -130,7 +139,7 @@ async function serieA(squad, teamId) {
   return out;
 }
 
-async function uefa(squad, teamId) {
+async function uefa(squad, teamId, before) {
   const uefaId = keyOf(MAP.uefa, teamId);
   if (!uefaId) return null;
   const now = new Date();
@@ -138,7 +147,7 @@ async function uefa(squad, teamId) {
   const matches = await cached('ratings:uefa:matches', 600, async () => (await Promise.all([1, 14, 2019].map((c) => // 챔스, 유로파, 컨퍼런스
     json(`https://match.uefa.com/v5/matches?competitionId=${c}&seasonYear=${year}&phase=TOURNAMENT&order=DESC&offset=0&limit=100&status=FINISHED`)))).flat()
     .map((m) => ({ id: m.id, date: m.kickOffTime.dateTime, home: String(m.homeTeam.id), away: String(m.awayTeam.id), score: m.score?.regular ?? m.score?.total })), { staleSeconds: 86_400, persist: true });
-  const m = matches.filter((x) => x.home === uefaId || x.away === uefaId).sort((a, b) => b.date.localeCompare(a.date))[0];
+  const m = matches.filter((x) => x.date < before && (x.home === uefaId || x.away === uefaId)).sort((a, b) => b.date.localeCompare(a.date))[0];
   if (!m?.score) return null;
   const key = `uefa:${m.id}:${teamId}`;
   const old = disk.get(key, YEAR);
@@ -246,7 +255,7 @@ function scoreLine(line) {
 
 async function laliga(squad, teamId, match) {
   if (!match) return null;
-  const key = `pd2:${match.id}:${teamId}`;
+  const key = `pd3:${match.id}:${teamId}`;
   const old = disk.get(key, YEAR);
   if (old) return old;
   const year = Number(match.utcDate.slice(0, 4)) - (Number(match.utcDate.slice(5, 7)) < 7 ? 1 : 0);
@@ -260,7 +269,7 @@ async function laliga(squad, teamId, match) {
   if (!side?.starts?.length || lines.length < 20) return null; // 중계가 아직 없다
 
   // 등장한 선수: 이름 → { 우리 선수, 뛴 시간 }
-  const byPhoto = new Map(squad.map((p) => [players[photoKey(p.name, p.dateOfBirth?.slice(0, 10))]?.kit?.match(/\/p(\d+)\//)?.[1], p]));
+  const byPhoto = new Map(squad.map((p) => [players[photoKey(p.name, p.dateOfBirth?.slice(0, 10))]?.kit?.match(/\/p(\d+)\//)?.[1], p]).filter(([photo]) => photo));
   const find = matcher(squad);
   const seen = new Map();
   const people = [];
@@ -289,14 +298,38 @@ async function laliga(squad, teamId, match) {
   return out;
 }
 
-/** lastMatch: ratingLeague 가 있는 구단의 가장 최근에 끝난 리그 경기 */
-export const latestRatings = (team, lastMatch) => cached(`ratings:${team.id}`, 600, async () => {
+/**
+ * played: ratingLeague 가 있는 구단의 끝난 리그 경기들 (오래된 것부터)
+ * lineup: 라인업. 이 선수들의 평점이 다 찰 때까지, 라인업이 나온 경기까지만 거슬러 올라간다
+ */
+export const latestRatings = (team, played, lineup) => cached(`ratings3:${team.id}`, 600, async () => {
   const { id, squad } = team;
-  const league = isKLeagueTeam(id) ? () => kLeague(lastMatch)
-    : LALIGA[id] ? () => laliga(squad, id, lastMatch)
-      : keyOf(MAP.serieA, id) ? () => serieA(squad, id)
-        : keyOf(MAP.bundesliga, id) ? () => bundesliga(squad, id, lastMatch)
-          : () => premier(squad);
-  const found = await Promise.all([league, () => uefa(squad, id)].map((load) => load().catch((e) => { console.warn(`[평점] ${team.name}:`, e.message); return null; })));
-  return found.filter(Boolean).sort((a, b) => b.date.localeCompare(a.date))[0] ?? null;
+  const before = (date) => played?.findLast((m) => m.utcDate < date);
+  const league = isKLeagueTeam(id) ? (date) => kLeague(before(date))
+    : LALIGA[id] ? (date) => laliga(squad, id, before(date))
+      : keyOf(MAP.serieA, id) ? (date) => serieA(squad, id, date)
+        : keyOf(MAP.bundesliga, id) ? (date) => bundesliga(squad, id, before(date))
+          : (date) => premier(squad, date);
+  const sources = [league, (date) => uefa(squad, id, date)];
+  const next = (load, date) => load(date).catch((e) => { console.warn(`[평점] ${team.name}:`, e.message); return null; });
+  const heads = await Promise.all(sources.map((load) => next(load, '9999')));
+
+  let result = null;
+  let missing = new Set(lineup.rows.flat().map((p) => p.id).filter(Boolean));
+  for (let step = 0; step < 16 && missing.size; step++) {
+    const at = heads[1] && (!heads[0] || heads[1].date > heads[0].date) ? 1 : 0;
+    const game = heads[at];
+    if (!game || (result && game.date.slice(0, 10) < lineup.date)) break;
+    if (!result) result = { ...game, players: { ...game.players }, older: {} };
+    else {
+      for (const p of missing) {
+        if (!game.players[p]) continue;
+        result.players[p] = game.players[p];
+        result.older[p] = game.date;
+      }
+    }
+    missing = new Set([...missing].filter((p) => !result.players[p]));
+    if (missing.size) heads[at] = await next(sources[at], game.date);
+  }
+  return result;
 }, { staleSeconds: 86_400, persist: true });

@@ -11,12 +11,14 @@ class MatchRatings {
     required this.official,
     required this.players,
     this.basic = false,
+    this.older = const {},
   });
 
   final DateTime date;
   final bool official; // false = 공식 기록으로 계산한 점수
   final bool basic; // 골·도움·카드 같은 기본 기록만으로 계산한 점수
-  final Map<int, double> players; // 선수 번호 → 평점 (안 뛴 선수는 없음)
+  final Map<int, double> players; // 선수 번호 → 평점
+  final Set<int> older; // 이 경기에 안 뛰어서 마지막으로 뛴 경기의 평점을 쓴 선수
 
   factory MatchRatings.fromJson(Map<String, dynamic> json) => MatchRatings(
     date: DateTime.parse(json['date'] as String),
@@ -25,6 +27,10 @@ class MatchRatings {
     players: {
       for (final e in (json['players'] as Map<String, dynamic>).entries)
         int.parse(e.key): (e.value as num).toDouble(),
+    },
+    older: {
+      for (final id in (json['older'] as Map<String, dynamic>? ?? {}).keys)
+        int.parse(id),
     },
   );
 }
