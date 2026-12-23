@@ -34,7 +34,7 @@ export function playerMoment(known) {
 }
 function heroPhoto(h) {
   return h ? {
-    photo: `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(h.file.replaceAll(' ', '_'))}?width=${h.width ?? 1600}`,
+    photo: `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(h.file.replaceAll(' ', '_'))}${h.width === 0 ? '' : `?width=${h.width ?? 1600}`}`, // 0 = 작은 사진이라 원본 그대로
     title: h.title[0],
     titleKo: h.title[1],
     credit: [h.by, h.license].filter(Boolean).join(' · '),
