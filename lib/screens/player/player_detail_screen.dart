@@ -67,6 +67,14 @@ class _PlayerDetailScreenState extends State<PlayerDetailScreen> {
     }
   }
 
+  /// 아래 기록이 어느 리그 것인지. 다른 리그를 보다가 들어온 선수도 있다
+  static String _league(PlayerDetail p) => League.values
+      .firstWhere(
+        (l) => l.code == p.stats?.league,
+        orElse: () => LeagueState.current.value,
+      )
+      .label;
+
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<PlayerDetail>(
@@ -103,10 +111,7 @@ class _PlayerDetailScreenState extends State<PlayerDetailScreen> {
               children: [
                 _Header(p),
                 SectionHeader(
-                  tr(
-                    '이번 시즌 ${LeagueState.current.value.label} 기록',
-                    'This season · ${LeagueState.current.value.label}',
-                  ),
+                  tr('이번 시즌 ${_league(p)} 기록', 'This season · ${_league(p)}'),
                 ),
                 _StatsGrid(p.stats),
                 if (p.competitions.length > 1) ...[

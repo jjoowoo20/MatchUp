@@ -103,6 +103,7 @@ class PlayerSeasonStats {
     required this.appearances,
     required this.goals,
     required this.assists,
+    this.league,
     this.minutesPlayed,
     this.yellowCards,
     this.redCards,
@@ -111,6 +112,7 @@ class PlayerSeasonStats {
   final int appearances;
   final int goals;
   final int assists;
+  final String? league; // 어느 리그 기록인지
   final int? minutesPlayed;
   final int? yellowCards;
   final int? redCards;
@@ -120,6 +122,7 @@ class PlayerSeasonStats {
         appearances: (json['appearances'] ?? 0) as int,
         goals: (json['goals'] ?? 0) as int,
         assists: (json['assists'] ?? 0) as int,
+        league: json['league'] as String?,
         minutesPlayed: json['minutesPlayed'] as int?,
         yellowCards: json['yellowCards'] as int?,
         redCards: json['redCards'] as int?,

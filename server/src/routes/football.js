@@ -7,6 +7,7 @@ import { flagOf } from '../enrichers/flags.js';
 import { findPlayerProfile } from '../enrichers/theSportsDb.js';
 import { lineupOf } from '../enrichers/lineups.js';
 import { latestRatings, ratingLeague } from '../enrichers/ratings.js';
+import { seasonStats } from '../enrichers/seasonStats.js';
 import { playerBio, playerStory } from '../enrichers/wikidata.js';
 import { clubHistory, clubInfo, kitPhoto, knownPlayer, playerMoment } from '../playerIndex.js';
 import { codeOf, crestOf, isKLeaguePlayer, isKLeagueTeam } from '../kleagueClubs.js';
@@ -52,10 +53,12 @@ footballRouter.get('/leagues/:league/scorers', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+const teamOf = (id) => cached(`team:${id}`, ttl * 10, () => provider.getTeam(id), { staleSeconds: 86_400, persist: true });
+
 // GET /api/teams/57  (구단 정보 + 선수 명단)
 footballRouter.get('/teams/:id', async (req, res, next) => {
   try {
-    const team = await cached(`team:${req.params.id}`, ttl * 10, () => provider.getTeam(req.params.id), { staleSeconds: 86_400, persist: true });
+    const team = await teamOf(req.params.id);
     const info = clubInfo[team.id];
     const lineup = lineupOf(team.id);
     const history = clubHistory(team.id);
@@ -89,15 +92,21 @@ footballRouter.get('/teams/:id/matches', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-/** 리그별 득점·도움 랭킹(50명)에 있는 이번 시즌 기록과 순위 */
-async function seasonByLeague(playerId) {
+/** 대회별 이번 시즌 기록. 공식 기록에, 랭킹(50명)에 있는 선수는 랭킹 화면과 같은 골·도움과 순위를 쓴다 */
+async function seasonByLeague(player) {
+  const playerId = player.id;
+  const official = player.team && !isKLeaguePlayer(playerId)
+    ? await within(teamOf(player.team.id).then((team) => seasonStats(player, team)), 6000).catch(() => null) ?? [] : [];
   const leagues = LEAGUES.filter((l) => (l.code === 'KL1') === isKLeaguePlayer(playerId));
   const rows = await Promise.all(leagues.map(async ({ code }) => {
     const list = await topScorers(code).catch(() => []);
     const s = list.find((x) => x.player.id === playerId);
-    return s && {
+    const o = official.find((x) => x.league === code);
+    if (!s) return o;
+    return {
+      ...o,
       league: code,
-      appearances: s.playedMatches,
+      appearances: o?.appearances || s.playedMatches,
       goals: s.goals,
       assists: s.assists,
       goalRank: 1 + list.filter((x) => x.goals > s.goals).length, // 같은 골 수는 공동 순위
@@ -131,7 +140,7 @@ footballRouter.get('/players/:id', async (req, res, next) => {
     const q = known?.q;
     const story = q ? playerStory(q) : null;
     const [competitions, bio, found, schedule] = await Promise.all([
-      within(seasonByLeague(player.id), 2000).then((r) => r ?? []),
+      within(seasonByLeague(player), 7000).then((r) => r ?? []),
       q ? within(playerBio(q), 3000) : null,
       // provider 가 프로필을 직접 주면(thesportsdb) 그대로 사용
       player.profile ?? (config.playerProfileSource === 'thesportsdb'
@@ -141,7 +150,7 @@ footballRouter.get('/players/:id', async (req, res, next) => {
     ]);
 
     // football-data 무료 플랜은 선수 기록을 전부 0 으로 주기도 한다 → 출전 0 이면 득점 랭킹의 기록을 쓴다
-    const stats = player.stats?.appearances ? player.stats : competitions.find((c) => c.league === league) ?? null;
+    const stats = player.stats?.appearances ? player.stats : competitions.find((c) => c.league === league) ?? competitions.find((c) => c.league !== 'CL') ?? competitions[0] ?? player.stats ?? null;
 
     const profile = found || story || player.height ? {
       ...found,

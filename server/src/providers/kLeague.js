@@ -143,7 +143,7 @@ export async function getPlayer(playerId) {
     contractUntil: null,
     height: p.height,
     weight: p.weight,
-    stats: now.length ? { league: 'KL1', appearances: sum(3), goals: sum(4), assists: sum(5) } : null,
+    stats: { league: 'KL1', appearances: sum(3), goals: sum(4), assists: sum(5) },
     clubs: careerOf(p),
     recentMatches: [],
   };

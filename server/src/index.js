@@ -7,6 +7,7 @@ import { authRouter } from './routes/auth.js';
 import { mediaRouter } from './routes/media.js';
 import { pool } from './db.js';
 import { lineupsAreOld, refreshLineups } from './enrichers/lineups.js';
+import { warmSeasonStats } from './enrichers/seasonStats.js';
 import { provider } from './providers/index.js';
 
 const app = express();
@@ -33,6 +34,7 @@ app.use((err, req, res, _next) => {
 
 /** 순위, 득점 순위, 구단 화면(평점 포함)을 미리 한 번씩 열어 둔다. 사용자가 쓸 호출 횟수를 남기도록 천천히 */
 async function warmScreens() {
+  await warmSeasonStats();
   const open = (path) => fetch(`http://localhost:${config.port}/api${path}`, { signal: AbortSignal.timeout(60_000) })
     .then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
