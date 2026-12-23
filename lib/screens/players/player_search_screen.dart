@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/i18n.dart';
 import '../../core/labels.dart';
+import '../../core/names_ko.dart';
 import '../../core/player_search.dart';
 import '../../core/theme.dart';
 import '../../models/player.dart';
@@ -9,7 +10,6 @@ import '../../models/team.dart';
 import '../../services/football_service.dart';
 import '../../widgets/async_view.dart';
 import '../../widgets/glow.dart';
-import '../../widgets/section.dart';
 import '../../widgets/team_crest.dart';
 import '../player/player_detail_screen.dart';
 
@@ -27,7 +27,7 @@ class PlayerSearchButton extends StatelessWidget {
   );
 }
 
-typedef _Entry = ({Player player, Team team});
+typedef _Entry = ({Player player, Team team, PlayerSearchName key});
 
 /// 선수 검색: 모든 리그의 선수를 한글·영어·초성으로 찾는다
 class PlayerSearchScreen extends StatefulWidget {
@@ -43,8 +43,30 @@ class _PlayerSearchScreenState extends State<PlayerSearchScreen> {
   static const _max = 50;
 
   late final _service = widget.service ?? FootballService();
-  late Future<List<_Entry>> _future = _service.getAllPlayers();
+  late Future<List<_Entry>> _future = _load();
   final _text = TextEditingController();
+
+  // 한 번 받은 명단은 30분 동안 다시 쓴다 (검색을 열 때마다 받지 않게)
+  static List<_Entry>? _saved;
+  static DateTime _savedAt = DateTime(0);
+
+  Future<List<_Entry>> _load() async {
+    final saved = _saved;
+    if (widget.service == null &&
+        saved != null &&
+        DateTime.now().difference(_savedAt).inMinutes < 30) {
+      return saved;
+    }
+    final all = [
+      for (final (:player, :team) in await _service.getAllPlayers())
+        (player: player, team: team, key: PlayerSearchName(player.name)),
+    ];
+    if (widget.service == null) {
+      _saved = all;
+      _savedAt = DateTime.now();
+    }
+    return all;
+  }
 
   @override
   void dispose() {
@@ -53,9 +75,10 @@ class _PlayerSearchScreenState extends State<PlayerSearchScreen> {
   }
 
   List<_Entry> _find(List<_Entry> all) {
+    final q = searchKey(_text.text);
     final byScore = <int, List<_Entry>>{};
     for (final e in all) {
-      final score = matchPlayerName(e.player.name, _text.text);
+      final score = e.key.match(q);
       if (score != null) (byScore[score] ??= []).add(e);
     }
     return [for (var i = 0; i < 4; i++) ...?byScore[i]].take(_max).toList();
@@ -94,7 +117,7 @@ class _PlayerSearchScreenState extends State<PlayerSearchScreen> {
       ),
       body: AsyncView<List<_Entry>>(
         future: _future,
-        onRetry: () => setState(() => _future = _service.getAllPlayers()),
+        onRetry: () => setState(() => _future = _load()),
         builder: (context, all) {
           if (_text.text.trim().isEmpty) {
             return MessageView(
@@ -114,11 +137,29 @@ class _PlayerSearchScreenState extends State<PlayerSearchScreen> {
               message: tr('이름을 짧게 치거나 영어로 쳐 보세요', 'Try a shorter name'),
             );
           }
-          return ListView(
-            padding: const EdgeInsets.symmetric(vertical: 16),
+          // 보이는 줄만 그리고, 보이는 사진만 받는다
+          return CustomScrollView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            children: [
-              CardList(children: [for (final e in found) _ResultTile(e)]),
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.all(16),
+                sliver: DecoratedSliver(
+                  decoration: ShapeDecoration(
+                    color: AppColors.panel,
+                    shape: appShape(),
+                  ),
+                  sliver: SliverList.separated(
+                    itemCount: found.length,
+                    separatorBuilder: (_, _) =>
+                        const Divider(indent: 16, endIndent: 16),
+                    itemBuilder: (_, i) => Material(
+                      key: ValueKey(found[i].player.id),
+                      type: MaterialType.transparency,
+                      child: _ResultTile(found[i]),
+                    ),
+                  ),
+                ),
+              ),
             ],
           );
         },
@@ -133,7 +174,7 @@ class _ResultTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (:player, :team) = entry;
+    final (:player, :team, key: _) = entry;
     final pos = positionLabel(player.position);
     return ListTile(
       onTap: () => PlayerDetailScreen.open(context, player.id),

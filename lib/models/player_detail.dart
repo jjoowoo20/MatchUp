@@ -25,6 +25,7 @@ class PlayerDetail {
     this.national = const [],
     this.awards = const [],
     this.upcomingMatches = const [],
+    this.partial = false,
   });
 
   final int id;
@@ -45,6 +46,9 @@ class PlayerDetail {
   final List<Award> awards;
   final List<Match> upcomingMatches;
   final List<Match> recentMatches;
+
+  /// 늦는 정보가 빠진 채로 먼저 온 것 (곧 다시 받는다)
+  final bool partial;
 
   /// 화면에 보일 이름 (한국어 모드면 한글)
   String get displayName => displayPlayerName(name);
@@ -87,6 +91,7 @@ class PlayerDetail {
     national: _list(json['national'], CareerSpell.fromJson),
     awards: _list(json['awards'], Award.fromJson),
     upcomingMatches: _list(json['upcomingMatches'], Match.fromJson),
+    partial: json['partial'] == true,
   );
 
   static List<T> _list<T>(

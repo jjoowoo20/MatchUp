@@ -7,6 +7,7 @@ import { favoritesRouter } from './routes/favorites.js';
 import { authRouter } from './routes/auth.js';
 import { mediaRouter } from './routes/media.js';
 import { pool } from './db.js';
+import { compressJson, compressStatic } from './middleware/compress.js';
 import { lineupsAreOld, refreshLineups } from './enrichers/lineups.js';
 import { warmSeasonStats } from './enrichers/seasonStats.js';
 import { provider } from './providers/index.js';
@@ -14,6 +15,7 @@ import { provider } from './providers/index.js';
 const app = express();
 app.use(cors());
 app.use(express.json());
+app.use(compressJson);
 
 app.get('/api/health', (req, res) => res.json({ ok: true, provider: config.provider }));
 app.use('/api', footballRouter);
@@ -23,7 +25,7 @@ app.use('/api/favorites', favoritesRouter);
 
 // 웹 앱도 같은 주소에서 열리게 한다 (공유 링크 하나로 앱과 API 를 함께). flutter 로 빌드한 것이 있을 때만
 // 이 컴퓨터에서는 방금 빌드한 것(build/web), 온라인에서는 저장소에 넣어 둔 것(server/web)
-for (const dir of ['../../build/web', '../web']) app.use(express.static(fileURLToPath(new URL(dir, import.meta.url))));
+for (const dir of ['../../build/web', '../web'].map((d) => fileURLToPath(new URL(d, import.meta.url)))) app.use(compressStatic(dir), express.static(dir));
 
 app.use((req, res) => res.status(404).json({ error: 'Not Found' }));
 

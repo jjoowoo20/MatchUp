@@ -71,8 +71,13 @@ class FootballService {
     ];
   }
 
-  Future<PlayerDetail> getPlayer(int playerId) async => PlayerDetail.fromJson(
-    await _api.get('/players/$playerId', query: {'league': league})
-        as Map<String, dynamic>,
-  );
+  /// [fast]: 바로 되는 정보만 먼저 받는다. 빠진 것이 있으면 [PlayerDetail.partial]
+  Future<PlayerDetail> getPlayer(int playerId, {bool fast = false}) async =>
+      PlayerDetail.fromJson(
+        await _api.get(
+              '/players/$playerId',
+              query: {'league': league, if (fast) 'fast': '1'},
+            )
+            as Map<String, dynamic>,
+      );
 }

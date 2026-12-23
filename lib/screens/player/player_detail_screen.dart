@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/countries_ko.dart';
@@ -39,7 +40,24 @@ class PlayerDetailScreen extends StatefulWidget {
 class _PlayerDetailScreenState extends State<PlayerDetailScreen> {
   final _football = FootballService();
   final _favorites = FavoritesService();
-  late Future<PlayerDetail> _future = _football.getPlayer(widget.playerId);
+  late Future<PlayerDetail> _future = _load();
+
+  /// 바로 되는 정보로 화면을 먼저 열고, 늦는 정보(소개, 등번호 등)는 뒤에서 받아 채운다
+  Future<PlayerDetail> _load() async {
+    final first = await _football.getPlayer(widget.playerId, fast: true);
+    if (first.partial) _loadRest();
+    return first;
+  }
+
+  Future<void> _loadRest() async {
+    try {
+      final full = await _football.getPlayer(widget.playerId);
+      // SynchronousFuture 라서 로딩 표시 없이 내용만 바뀐다
+      if (mounted) setState(() => _future = SynchronousFuture(full));
+    } catch (_) {
+      // 먼저 받은 정보는 이미 보이고 있다
+    }
+  }
 
   Future<void> _addFavorite(PlayerDetail p) async {
     if (!await ensureLoggedIn(context) || !mounted) return;
@@ -104,8 +122,7 @@ class _PlayerDetailScreenState extends State<PlayerDetailScreen> {
           ),
           body: AsyncView<PlayerDetail>(
             future: _future,
-            onRetry: () =>
-                setState(() => _future = _football.getPlayer(widget.playerId)),
+            onRetry: () => setState(() => _future = _load()),
             builder: (context, p) => ListView(
               padding: const EdgeInsets.only(bottom: 24),
               children: [

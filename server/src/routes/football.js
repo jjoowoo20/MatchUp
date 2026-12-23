@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { config, LEAGUES } from '../config.js';
-import { within } from '../rateLimit.js';
+import { lateTracker, within } from '../rateLimit.js';
 import { cached } from '../cache.js';
 import { provider } from '../providers/index.js';
 import { flagOf } from '../enrichers/flags.js';
@@ -136,24 +136,28 @@ footballRouter.get('/players', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-// GET /api/players/44?league=PL  (선수 상세: 기본 정보 + 시즌 기록 + 클럽 경력 + 대표팀 + 최근/다음 경기 + 프로필)
+// fast=1: 바로 되는 정보만 먼저 준다. 빠진 것이 있으면 partial: true 이고, 앱이 fast 없이 한 번 더 부른다
+// GET /api/players/44?league=PL&fast=1  (선수 상세: 기본 정보 + 시즌 기록 + 클럽 경력 + 대표팀 + 최근/다음 경기 + 프로필)
 footballRouter.get('/players/:id', async (req, res, next) => {
   try {
     const asked = String(req.query.league ?? '').toUpperCase();
     const league = (LEAGUES.find((l) => l.code === asked) ?? LEAGUES[0]).code;
-    const player = await provider.getPlayer(req.params.id, { league });
+    const fast = req.query.fast === '1';
+    const tracker = lateTracker();
+    const wait = (promise, ms) => tracker.within(promise, fast ? Math.min(ms, 250) : ms);
+    const { partial, ...player } = await provider.getPlayer(req.params.id, { league, ...(fast && { wait: 250 }) });
 
     const known = knownPlayer(player.name, player.dateOfBirth);
     const q = known?.q;
     const story = q ? playerStory(q) : null;
     const [competitions, bio, found, schedule] = await Promise.all([
-      within(seasonByLeague(player), 7000).then((r) => r ?? []),
-      q ? within(playerBio(q), 3000) : null,
+      wait(seasonByLeague(player), 7000).then((r) => r ?? []),
+      q ? wait(playerBio(q), 3000) : null,
       // provider 가 프로필을 직접 주면(thesportsdb) 그대로 사용
       player.profile ?? (config.playerProfileSource === 'thesportsdb'
-        ? within(cached(`profile:${player.id}`, 60 * 60 * 24, () => findPlayerProfile(player)), 2500)
+        ? wait(cached(`profile:${player.id}`, 60 * 60 * 24, () => findPlayerProfile(player)), 2500)
         : null),
-      player.team && provider.getTeamSchedule ? within(provider.getTeamSchedule(player.team.id), 2500) : null,
+      player.team && provider.getTeamSchedule ? wait(provider.getTeamSchedule(player.team.id), 2500) : null,
     ]);
 
     // football-data 무료 플랜은 선수 기록을 전부 0 으로 주기도 한다 → 출전 0 이면 득점 랭킹의 기록을 쓴다
@@ -172,6 +176,7 @@ footballRouter.get('/players/:id', async (req, res, next) => {
 
     res.json({
       ...player,
+      partial: Boolean(partial || tracker.late),
       moment: playerMoment(known),
       flag: player.nationality ? flagOf(player.nationality) : null,
       stats,

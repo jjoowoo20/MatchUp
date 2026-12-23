@@ -46,6 +46,20 @@ export function createWindowLimiter(perMinute, windowMs = 60_000) {
   };
 }
 
+/** within 과 같지만, 늦어서 빠진 것이 있었는지 late 에 남긴다 */
+export function lateTracker() {
+  const t = {
+    late: false,
+    async within(promise, ms) {
+      let done = false;
+      const result = await within(promise.finally(() => { done = true; }), ms);
+      if (!done) t.late = true;
+      return result;
+    },
+  };
+  return t;
+}
+
 /** ms 안에 안 끝나면 null. 일은 뒤에서 계속되고 캐시에 남아서, 다음에 열면 나온다 */
 export function within(promise, ms) {
   let timer;

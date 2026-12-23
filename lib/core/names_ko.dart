@@ -53,7 +53,8 @@ String searchKey(String s) => s
     .runes
     .map((c) => _plain[c] ?? String.fromCharCode(c))
     .join()
-    .replaceAll(RegExp('[^a-z0-9ㄱ-ㅎ가-힣]'), '');
+    .replaceAll(_notSearchable, '');
+final _notSearchable = RegExp('[^a-z0-9ㄱ-ㅎ가-힣]');
 
 const _teams = <String, String>{
   // K리그
@@ -459,10 +460,13 @@ const _players = <String, String>{
 String? koTeam(String name) => _teams[_key(name)];
 
 /// 한국어 선수 이름 (없으면 null)
-String? koPlayer(String name) {
+String? koPlayer(String name) => _koPlayerCache.putIfAbsent(name, () {
   final key = _key(name);
   return _players[key] ?? playersKo[key];
-}
+});
+
+// 화면을 그릴 때마다 부르므로, 한 번 찾은 이름은 기억해 둔다
+final _koPlayerCache = <String, String?>{};
 
 /// 화면에 보일 구단 이름 (한국어 모드면 한글, 없으면 원래 이름)
 String displayTeamName(String name) =>

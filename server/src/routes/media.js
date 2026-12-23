@@ -71,6 +71,29 @@ async function shrink(img) {
   } catch { return img; }
 }
 
+// 목록의 동그란 사진처럼 작게 보이는 곳에는 줄인 사진을 준다 (한 장 200KB → 약 5KB)
+const WIDTHS = [160, 512];
+const thumbs = new Map(); // 줄인 사진은 작아서 넉넉히 기억한다
+/** key: 원본이 바뀌면 달라지는 이름, load: 원본을 읽는 함수 */
+async function thumbnail(key, width, load) {
+  if (!WIDTHS.includes(width)) return load();
+  const id = `${key}#w${width}`;
+  const hit = thumbs.get(id) ?? await readImage(id);
+  if (hit) { thumbs.set(id, hit); return hit; }
+  const img = await load();
+  if (!/png|jpe?g|webp/.test(img.type)) return img;
+  try {
+    const small = { type: 'image/webp', body: await sharp(img.body).resize({ width, withoutEnlargement: true }).webp({ quality: 86 }).toBuffer() };
+    if (small.body.length >= img.body.length) return img;
+    if (thumbs.size > 4000) thumbs.delete(thumbs.keys().next().value);
+    thumbs.set(id, small);
+    writeImage(id, small);
+    return small;
+  } catch { return img; }
+}
+const fileImage = async (file) => ({ type: 'image/webp', body: await fs.readFile(file) });
+const fileKey = async (file) => `${file}:${(await fs.stat(file)).mtimeMs}`;
+
 function sendImage(res, img, maxAge = 604800) {
   res.set('Content-Type', img.type);
   res.set('Cache-Control', `public, max-age=${maxAge}`);
@@ -87,7 +110,7 @@ mediaRouter.get('/img', async (req, res, next) => {
   }
   if (!isAllowed(target)) return res.status(400).json({ error: '허용되지 않은 이미지 주소' });
   try {
-    sendImage(res, await fetchImage(target.href));
+    sendImage(res, await thumbnail(target.href, Number(req.query.w), () => fetchImage(target.href)));
   } catch (e) { next(e); }
 });
 
@@ -150,12 +173,13 @@ mediaRouter.get('/photos/player', async (req, res, next) => {
   if (config.playerProfileSource !== 'thesportsdb') return res.status(404).json({ error: '사진 없음' });
   try {
     const { url, file, final } = await waitAtMost(lookupPhoto(name, dob), PHOTO_WAIT_MS);
-    if (file) return sendImage(res, { type: 'image/webp', body: await fs.readFile(file) });
+    const width = Number(req.query.w);
+    if (file) return sendImage(res, await thumbnail(await fileKey(file), width, () => fileImage(file)));
     if (!url) {
       // 아직 찾는 중이면 기억하지 않고, 없다고 확인된 것도 나중에 생길 수 있으니 짧게
       res.set('Cache-Control', final ? 'public, max-age=300' : 'no-store');
       return res.status(404).json({ error: '사진 없음' });
     }
-    sendImage(res, await fetchImage(url), final ? undefined : 300);
+    sendImage(res, await thumbnail(url, width, () => fetchImage(url)), final ? undefined : 300);
   } catch (e) { next(e); }
 });

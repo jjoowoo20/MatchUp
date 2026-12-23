@@ -70,18 +70,23 @@ class PlayerPhoto extends StatefulWidget {
     this.fit = BoxFit.cover,
     this.alignment = Alignment.topCenter,
     this.fallback,
+    this.small = false,
   });
 
   final String name;
   final String? dateOfBirth;
   final String? photoUrl;
+
+  /// 목록의 동그란 사진처럼 작게 보일 때: 훨씬 가벼운 사진을 받는다
+  final bool small;
   final BoxFit fit;
   final Alignment alignment;
   final Widget? fallback;
 
   String get src => photoUrl != null && photoUrl!.isNotEmpty
-      ? AppConfig.imageUrl(photoUrl!)
-      : AppConfig.playerPhotoUrl(name, dateOfBirth: dateOfBirth);
+      ? AppConfig.imageUrl(photoUrl!, width: _width)
+      : AppConfig.playerPhotoUrl(name, dateOfBirth: dateOfBirth, width: _width);
+  int get _width => small ? 160 : 512;
 
   @override
   State<PlayerPhoto> createState() => _PlayerPhotoState();
@@ -189,6 +194,7 @@ class InitialAvatar extends StatelessWidget {
           name: name,
           dateOfBirth: dateOfBirth,
           photoUrl: photoUrl,
+          small: size <= 64,
           fallback: Center(
             child: Text(
               initials.toUpperCase(),

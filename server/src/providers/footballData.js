@@ -4,7 +4,7 @@ import { cached } from '../cache.js';
 import { BASE_LEAGUES as LEAGUES, config } from '../config.js';
 import { createDiskCache } from '../diskCache.js';
 import { positionOf } from '../playerIndex.js';
-import { createWindowLimiter, within } from '../rateLimit.js';
+import { createWindowLimiter, lateTracker, within } from '../rateLimit.js';
 
 const BASE_URL = 'https://api.football-data.org/v4';
 
@@ -242,11 +242,12 @@ export async function getTeamMatches(teamId, { limit }) {
   return data.matches.map(toMatch).sort((a, b) => b.utcDate.localeCompare(a.utcDate));
 }
 
-export async function getPlayer(playerId) {
+export async function getPlayer(playerId, { wait = 1200 } = {}) {
   const known = await rosterPlayer(Number(playerId));
   // 등번호, 계약 기간은 여기에만 있다. 호출 한도(분당 10회) 때문에 늦으면 명단 정보로 먼저 보여준다
   const load = cached(`fd:person:${playerId}`, DAY, () => request(`/persons/${playerId}`), { staleSeconds: 30 * DAY, persist: true });
-  const p = known ? await within(load, 1200) : await load;
+  const tracker = lateTracker();
+  const p = known ? await tracker.within(load, wait) : await load;
   const team = known?.team ?? (p.currentTeam ? toTeam(p.currentTeam) : null);
   return {
     ...toPlayer(p ?? known),
@@ -256,5 +257,6 @@ export async function getPlayer(playerId) {
     contractUntil: p?.currentTeam?.id === team?.id ? p?.currentTeam?.contract?.until ?? null : null,
     stats: null, // 무료 플랜은 선수별 기록이 없어서 득점 랭킹에서 찾는다 (routes/football.js)
     recentMatches: [],
+    partial: tracker.late,
   };
 }
