@@ -17,13 +17,7 @@ services:
         sync: false
       - key: JWT_SECRET
         generateValue: true
-      - key: DB_HOST
-        sync: false
-      - key: DB_PORT
-        sync: false
-      - key: DB_USER
-        sync: false
-      - key: DB_PASSWORD
+      - key: DB_URL # DB 회사가 주는 주소 전체 (mysql://...)
         sync: false
       - key: DB_NAME
         value: matchup
