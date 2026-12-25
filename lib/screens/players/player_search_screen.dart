@@ -12,6 +12,7 @@ import '../../models/team.dart';
 import '../../services/football_service.dart';
 import '../../widgets/async_view.dart';
 import '../../widgets/glow.dart';
+import '../../widgets/section.dart';
 import '../../widgets/team_crest.dart';
 import '../player/player_detail_screen.dart';
 
@@ -177,24 +178,11 @@ class _PlayerSearchScreenState extends State<PlayerSearchScreen> {
             return CustomScrollView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               slivers: [
-                SliverPadding(
+                SliverCardList(
                   padding: const EdgeInsets.all(16),
-                  sliver: DecoratedSliver(
-                    decoration: ShapeDecoration(
-                      color: AppColors.panel,
-                      shape: appShape(),
-                    ),
-                    sliver: SliverList.separated(
-                      itemCount: found.length,
-                      separatorBuilder: (_, _) =>
-                          const Divider(indent: 16, endIndent: 16),
-                      itemBuilder: (_, i) => Material(
-                        key: ValueKey(found[i].player.id),
-                        type: MaterialType.transparency,
-                        child: _ResultTile(found[i]),
-                      ),
-                    ),
-                  ),
+                  itemCount: found.length,
+                  itemBuilder: (_, i) =>
+                      _ResultTile(found[i], key: ValueKey(found[i].player.id)),
                 ),
               ],
             );
@@ -206,7 +194,7 @@ class _PlayerSearchScreenState extends State<PlayerSearchScreen> {
 }
 
 class _ResultTile extends StatelessWidget {
-  const _ResultTile(this.entry);
+  const _ResultTile(this.entry, {super.key});
   final _Entry entry;
 
   @override

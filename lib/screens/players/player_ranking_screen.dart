@@ -111,50 +111,49 @@ class _RankingList extends StatelessWidget {
     final podium = sorted.take(3).toList();
     final rest = sorted.skip(3).toList();
 
-    return ListView(
-      padding: EdgeInsets.only(top: 16, bottom: bottomSpace(context)),
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
           // 넓은 화면에서 카드가 화면보다 길어지지 않게 폭 제한
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 700),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  // 2위 - 1위 - 3위 순으로 배치
-                  for (final i in [1, 0, 2])
-                    if (i < podium.length)
-                      Expanded(
-                        child: _PodiumCard(
-                          rank: i + 1,
-                          stat: podium[i],
-                          value: value(podium[i]),
-                          unit: unit,
-                        ),
-                      )
-                    else
-                      const Expanded(child: SizedBox()),
-                ],
+          sliver: SliverToBoxAdapter(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 700),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    // 2위 - 1위 - 3위 순으로 배치
+                    for (final i in [1, 0, 2])
+                      if (i < podium.length)
+                        Expanded(
+                          child: _PodiumCard(
+                            rank: i + 1,
+                            stat: podium[i],
+                            value: value(podium[i]),
+                            unit: unit,
+                          ),
+                        )
+                      else
+                        const Expanded(child: SizedBox()),
+                  ],
+                ),
               ),
             ),
           ),
         ),
-        if (rest.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          CardList(
-            children: [
-              for (var i = 0; i < rest.length; i++)
-                _RankTile(
-                  rank: i + 4,
-                  stat: rest[i],
-                  value: value(rest[i]),
-                  unit: unit,
-                ),
-            ],
+        if (rest.isNotEmpty)
+          SliverCardList(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            itemCount: rest.length,
+            itemBuilder: (_, i) => _RankTile(
+              rank: i + 4,
+              stat: rest[i],
+              value: value(rest[i]),
+              unit: unit,
+            ),
           ),
-        ],
+        SliverToBoxAdapter(child: SizedBox(height: bottomSpace(context))),
       ],
     );
   }

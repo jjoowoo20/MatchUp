@@ -91,6 +91,36 @@ class CardList extends StatelessWidget {
   }
 }
 
+/// [CardList] 와 같은 모양이지만 화면에 보이는 줄만 만든다 (긴 목록용, CustomScrollView 안에서)
+class SliverCardList extends StatelessWidget {
+  const SliverCardList({
+    super.key,
+    required this.itemCount,
+    required this.itemBuilder,
+    this.padding = const EdgeInsets.symmetric(horizontal: 16),
+  });
+
+  final int itemCount;
+  final IndexedWidgetBuilder itemBuilder;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) => SliverPadding(
+    padding: padding,
+    sliver: DecoratedSliver(
+      decoration: ShapeDecoration(color: AppColors.panel, shape: appShape()),
+      sliver: SliverList.separated(
+        itemCount: itemCount,
+        separatorBuilder: (_, _) => const Divider(indent: 16, endIndent: 16),
+        itemBuilder: (context, i) => Material(
+          type: MaterialType.transparency,
+          child: itemBuilder(context, i),
+        ),
+      ),
+    ),
+  );
+}
+
 /// 상세 화면 상단의 머리말 (빛이 내려오는 배경)
 class GradientHeader extends StatelessWidget {
   const GradientHeader({

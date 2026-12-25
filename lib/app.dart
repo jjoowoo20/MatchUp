@@ -98,59 +98,101 @@ class MainTabs {
 class MainShell extends StatelessWidget {
   const MainShell({super.key});
 
-  // key 에 리그를 넣어서, 리그를 바꾸면 화면이 새 리그 데이터로 다시 만들어진다
-  static List<Widget> _screens(League l) => [
-    HomeScreen(key: ValueKey('home-${l.code}')),
-    FixturesScreen(key: ValueKey('fixtures-${l.code}')),
-    StandingsScreen(key: ValueKey('standings-${l.code}')),
-    PlayerRankingScreen(key: ValueKey('players-${l.code}')),
-    const FavoritesScreen(),
-  ];
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: const _TabBody(),
+    extendBody: true,
+    bottomNavigationBar: ValueListenableBuilder<int>(
+      valueListenable: mainTab,
+      builder: (context, index, _) => BottomMenu(
+        index: index,
+        onSelect: (i) => mainTab.value = i,
+        items: [
+          (
+            icon: Icons.home_outlined,
+            selected: Icons.home_rounded,
+            label: tr('홈', 'Home'),
+          ),
+          (
+            icon: Icons.calendar_month_outlined,
+            selected: Icons.calendar_month,
+            label: tr('일정', 'Fixtures'),
+          ),
+          (
+            icon: Icons.leaderboard_outlined,
+            selected: Icons.leaderboard,
+            label: tr('순위', 'Table'),
+          ),
+          (
+            icon: Icons.person_outline_rounded,
+            selected: Icons.person_rounded,
+            label: tr('선수', 'Players'),
+          ),
+          (
+            icon: Icons.star_outline_rounded,
+            selected: Icons.star_rounded,
+            label: tr('즐겨찾기', 'Favorites'),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// 탭 화면들. 탭을 바꿔도 각 화면 상태(스크롤, 불러온 데이터)가 유지된다.
+/// 한꺼번에 만들면 화면이 멈추므로 처음 열 때 만들고, 만든 것은 그대로 다시 쓴다
+class _TabBody extends StatefulWidget {
+  const _TabBody();
+
+  @override
+  State<_TabBody> createState() => _TabBodyState();
+}
+
+class _TabBodyState extends State<_TabBody> {
+  final _screens = <int, Widget>{};
+
+  @override
+  void initState() {
+    super.initState();
+    mainTab.addListener(_changed);
+    LeagueState.current.addListener(_leagueChanged);
+  }
+
+  @override
+  void dispose() {
+    mainTab.removeListener(_changed);
+    LeagueState.current.removeListener(_leagueChanged);
+    super.dispose();
+  }
+
+  void _changed() => setState(() {});
+
+  /// 리그를 바꾸면 보고 있는 화면은 새 리그로 다시 만들고, 나머지는 다음에 열 때 만든다
+  void _leagueChanged() =>
+      setState(() => _screens.removeWhere((i, _) => i != MainTabs.favorites));
+
+  static Widget _create(int index) {
+    // key 에 리그를 넣어서, 리그를 바꾸면 화면이 새 리그 데이터로 다시 만들어진다
+    final code = LeagueState.current.value.code;
+    return switch (index) {
+      MainTabs.home => HomeScreen(key: ValueKey('home-$code')),
+      MainTabs.fixtures => FixturesScreen(key: ValueKey('fixtures-$code')),
+      MainTabs.standings => StandingsScreen(key: ValueKey('standings-$code')),
+      MainTabs.players => PlayerRankingScreen(key: ValueKey('players-$code')),
+      _ => const FavoritesScreen(),
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<int>(
-      valueListenable: mainTab,
-      builder: (context, index, _) => Scaffold(
-        // IndexedStack: 탭을 바꿔도 각 화면 상태(스크롤, 불러온 데이터)가 유지됨
-        body: ValueListenableBuilder<League>(
-          valueListenable: LeagueState.current,
-          builder: (context, league, _) =>
-              IndexedStack(index: index, children: _screens(league)),
-        ),
-        extendBody: true,
-        bottomNavigationBar: BottomMenu(
-          index: index,
-          onSelect: (i) => mainTab.value = i,
-          items: [
-            (
-              icon: Icons.home_outlined,
-              selected: Icons.home_rounded,
-              label: tr('홈', 'Home'),
-            ),
-            (
-              icon: Icons.calendar_month_outlined,
-              selected: Icons.calendar_month,
-              label: tr('일정', 'Fixtures'),
-            ),
-            (
-              icon: Icons.leaderboard_outlined,
-              selected: Icons.leaderboard,
-              label: tr('순위', 'Table'),
-            ),
-            (
-              icon: Icons.person_outline_rounded,
-              selected: Icons.person_rounded,
-              label: tr('선수', 'Players'),
-            ),
-            (
-              icon: Icons.star_outline_rounded,
-              selected: Icons.star_rounded,
-              label: tr('즐겨찾기', 'Favorites'),
-            ),
-          ],
-        ),
-      ),
+    final index = mainTab.value;
+    _screens[index] ??= RepaintBoundary(child: _create(index));
+    return IndexedStack(
+      index: index,
+      children: [
+        for (var i = 0; i <= MainTabs.favorites; i++)
+          _screens[i] ?? const SizedBox.shrink(),
+      ],
     );
   }
 }
