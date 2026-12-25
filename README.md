@@ -8,6 +8,10 @@
 
 여러 사이트에 흩어져 있는 축구 데이터를 서버가 모아서 한 화면에 보여준다. 앱, 서버, DB, 배포까지 한 저장소에 들어 있다.
 
+### 👉 [바로 써 보기: matchup-kr.onrender.com](https://matchup-kr.onrender.com)
+
+<sub>무료 서버라 한동안 아무도 안 쓰면 잠든다. 처음 열 때 1분쯤 걸릴 수 있다.</sub>
+
 <p align="center"><img src="docs/screenshots/demo.gif" width="800" alt="선수를 검색해서 선수 화면을 여는 모습"></p>
 
 | 홈 | 선수 정보 |
