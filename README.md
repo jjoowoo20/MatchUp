@@ -140,7 +140,7 @@ flutter run
 
 친구에게 링크로 보여주기: 웹 앱을 빌드(`flutter build web`)하면 서버가 3000번에서 앱까지 함께 연다. 그 상태로 `cloudflared tunnel --url http://localhost:3000` 을 켜면 나오는 주소를 보내면 된다 (PC 가 켜져 있는 동안만, 켤 때마다 주소가 바뀐다)
 
-온라인에 올리기 (Render): 앱을 고쳤으면 `flutter build web` → `cd server && npm run web:copy` 로 `server/web` 을 새로 만들어 커밋한다. Render 에서 New → Blueprint 로 이 저장소를 고르면 `render.yaml` 대로 만들어진다. API 키와 온라인 MySQL 접속 정보(`DB_*`, `DB_SSL_CA`)는 Render 화면에서 넣고, 표는 `npm run db:init` 으로 만든다.
+온라인에 올리기 (Render): 앱을 고쳤으면 `flutter build web` → `cd server && npm run web:copy` 로 `server/web` 을 새로 만들어 커밋한다. Render 에서 New → Blueprint 로 이 저장소를 고르면 `render.yaml` 대로 만들어진다. API 키와 온라인 MySQL 접속 정보(`DB_*`, `DB_SSL_CA`)는 Render 화면에서 넣고, 표는 서버가 켜질 때 만들어진다.
 
 </details>
 

@@ -6,6 +6,7 @@
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
+    "start:online": "node scripts/init-db.js || echo DB 없이 시작; node src/index.js",
     "dev": "node --watch src/index.js",
     "db:init": "node scripts/init-db.js",
     "players:build": "node scripts/build-players.js",

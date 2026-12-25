@@ -7,7 +7,7 @@ services:
     region: singapore
     rootDir: server
     buildCommand: npm ci --omit=dev
-    startCommand: npm start
+    startCommand: npm run start:online # 로그인용 표를 만들고(있으면 그대로) 시작한다. DB 가 없어도 켜진다
     healthCheckPath: /api/health
     envVars:
       - key: NODE_VERSION
