@@ -31,7 +31,8 @@ const files = new Map(); // 압축한 웹 앱 파일. 파일이 바뀌면(다시
 export function compressStatic(dir) {
   return async (req, res, next) => {
     const type = TYPES[path.extname(req.path)];
-    const encoding = type && req.method === 'GET' && !req.headers.range && req.acceptsEncodings('br', 'gzip');
+    // 브라우저는 gzip 을 앞에 적지만 br 이 더 작으므로, 되면 br 을 먼저 쓴다
+    const encoding = type && req.method === 'GET' && !req.headers.range && (req.acceptsEncodings('br') || req.acceptsEncodings('gzip'));
     if (!encoding) return next();
     try {
       const file = path.resolve(dir, `.${decodeURIComponent(req.path)}`);
