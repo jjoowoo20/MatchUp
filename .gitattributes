@@ -1,0 +1,2 @@
+# flutter build web 이 만든 파일은 GitHub 언어 비율에서 뺀다
+server/web/** linguist-generated
