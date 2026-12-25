@@ -17,7 +17,7 @@ services:
         sync: false
       - key: JWT_SECRET
         generateValue: true
-      - key: DB_URL # DB 회사가 주는 주소 전체 (mysql://...)
+      - key: DB_URL # DB 회사가 주는 주소 전체 (postgres://... 또는 mysql://...)
         sync: false
       - key: DB_NAME
         value: matchup

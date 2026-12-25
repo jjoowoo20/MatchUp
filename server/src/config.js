@@ -1,15 +1,22 @@
 import 'dotenv/config';
 
-/** 온라인 DB 주소 한 줄(DB_URL, 예: mysql://사용자:비밀번호@호스트:포트/이름) → 연결 설정. 있으면 DB_HOST 등보다 먼저 쓴다 */
+/** 온라인 DB 주소 한 줄(DB_URL, postgres:// 또는 mysql://사용자:비밀번호@호스트:포트/이름) → 연결 설정. 있으면 DB_HOST 등보다 먼저 쓴다 */
 function dbFromUrl() {
   if (!process.env.DB_URL?.trim()) return {};
   try {
     const u = new URL(process.env.DB_URL.trim());
-    if (u.protocol !== 'mysql:' || !u.hostname) throw new Error();
-    return { host: u.hostname, port: Number(u.port || 3306), user: decodeURIComponent(u.username), password: decodeURIComponent(u.password) };
+    const postgres = u.protocol === 'postgres:' || u.protocol === 'postgresql:';
+    if (!(postgres || u.protocol === 'mysql:') || !u.hostname) throw new Error();
+    return {
+      ...(postgres && { type: 'postgres', database: u.pathname.slice(1) || 'postgres' }),
+      host: u.hostname,
+      port: Number(u.port || (postgres ? 5432 : 3306)),
+      user: decodeURIComponent(u.username),
+      password: decodeURIComponent(u.password),
+    };
   } catch {
     // 주소가 틀려도 로그인만 안 되고 나머지는 돌아가게 한다
-    console.warn('- DB_URL 형식이 틀렸습니다. mysql:// 로 시작하는 주소 전체를 넣으세요.');
+    console.warn('- DB_URL 형식이 틀렸습니다. postgres:// 또는 mysql:// 로 시작하는 주소 전체를 넣으세요.');
     return { host: 'none' };
   }
 }
@@ -50,8 +57,8 @@ export const config = {
     // 온라인 DB 는 암호화된 연결만 쓴다. DB_SSL_CA: DB 회사가 주는 인증서(ca.pem) 내용
     ...(dbCertificate && { ssl: { ca: dbCertificate } }),
     ...dbFromUrl(),
-    // 온라인 주소를 쓰면서 인증서가 없으면, 공개된 인증 기관으로 확인하는 암호화 연결
-    ...(process.env.DB_URL && !dbCertificate && { ssl: {} }),
+    // 온라인 주소를 쓰면서 인증서가 없으면, 공개된 인증 기관으로 확인하는 암호화 연결 (이 컴퓨터의 DB 는 암호화 없이)
+    ...(process.env.DB_URL && !dbCertificate && !['localhost', '127.0.0.1'].includes(dbFromUrl().host) && { ssl: {} }),
   },
 };
 

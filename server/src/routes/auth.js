@@ -25,14 +25,14 @@ authRouter.post('/register', throttle({ max: 10, minutes: 60 }), async (req, res
 
     const hash = await bcrypt.hash(password, 10);
     try {
-      const [result] = await pool.query(
+      const id = await pool.insert(
         'INSERT INTO users (email, password_hash, nickname) VALUES (?, ?, ?)',
         [email, hash, nickname],
       );
-      const user = { id: result.insertId, email, nickname };
+      const user = { id, email, nickname };
       res.status(201).json({ token: signToken(user.id), user });
     } catch (e) {
-      if (e.code === 'ER_DUP_ENTRY') return res.status(409).json({ error: '이미 가입된 이메일입니다.' });
+      if (e.isDuplicate) return res.status(409).json({ error: '이미 가입된 이메일입니다.' });
       throw e;
     }
   } catch (e) { next(e); }
