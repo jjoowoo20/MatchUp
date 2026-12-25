@@ -8,14 +8,13 @@ import '../../models/favorite.dart';
 import '../../models/match.dart';
 import '../../models/player.dart';
 import '../../models/team_detail.dart';
-import '../../services/favorites_service.dart';
 import '../../services/football_service.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/favorite_star.dart';
 import '../../widgets/game_ui.dart';
 import '../../widgets/match_tile.dart';
 import '../../widgets/section.dart';
 import '../../widgets/team_crest.dart';
-import '../auth/require_login.dart';
 import '../player/player_detail_screen.dart';
 import 'lineup_pitch.dart';
 import '../../core/formatters.dart';
@@ -37,7 +36,6 @@ class TeamDetailScreen extends StatefulWidget {
 
 class _TeamDetailScreenState extends State<TeamDetailScreen> {
   final _football = FootballService();
-  final _favorites = FavoritesService();
   late Future<(TeamDetail, List<Match>)> _future;
 
   @override
@@ -53,27 +51,6 @@ class _TeamDetailScreenState extends State<TeamDetailScreen> {
     ).wait;
   }
 
-  Future<void> _addFavorite(Favorite f) async {
-    if (!await ensureLoggedIn(context) || !mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      await _favorites.add(f);
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            tr('${f.name}을(를) 즐겨찾기에 추가했어요', 'Added ${f.name} to favorites'),
-          ),
-        ),
-      );
-    } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(tr('즐겨찾기 실패: $e', 'Failed to add favorite: $e')),
-        ),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<(TeamDetail, List<Match>)>(
@@ -87,16 +64,12 @@ class _TeamDetailScreenState extends State<TeamDetailScreen> {
 
             actions: [
               if (data != null)
-                IconButton(
-                  tooltip: tr('구단 즐겨찾기', 'Favorite club'),
-                  icon: const Icon(Icons.star_border_rounded),
-                  onPressed: () => _addFavorite(
-                    Favorite(
-                      type: FavoriteType.team,
-                      targetId: data.$1.team.id,
-                      name: data.$1.team.shortName,
-                      imageUrl: data.$1.team.crest,
-                    ),
+                FavoriteStar(
+                  Favorite(
+                    type: FavoriteType.team,
+                    targetId: data.$1.team.id,
+                    name: data.$1.team.shortName,
+                    imageUrl: data.$1.team.crest,
                   ),
                 ),
             ],
@@ -104,11 +77,8 @@ class _TeamDetailScreenState extends State<TeamDetailScreen> {
           body: AsyncView<(TeamDetail, List<Match>)>(
             future: _future,
             onRetry: () => setState(_load),
-            builder: (context, data) => _TeamBody(
-              detail: data.$1,
-              recent: data.$2,
-              onFavoritePlayer: _addFavorite,
-            ),
+            builder: (context, data) =>
+                _TeamBody(detail: data.$1, recent: data.$2),
           ),
         );
       },
@@ -117,15 +87,10 @@ class _TeamDetailScreenState extends State<TeamDetailScreen> {
 }
 
 class _TeamBody extends StatelessWidget {
-  const _TeamBody({
-    required this.detail,
-    required this.recent,
-    required this.onFavoritePlayer,
-  });
+  const _TeamBody({required this.detail, required this.recent});
 
   final TeamDetail detail;
   final List<Match> recent;
-  final void Function(Favorite) onFavoritePlayer;
 
   /// 사진 위에서도 글자가 읽히게 배경색으로 번지는 그림자
   static List<Shadow> get _halo => [
@@ -298,23 +263,13 @@ class _TeamBody extends StatelessWidget {
                           ('AGE', _age(p.dateOfBirth)),
                           ('NAT', countryCode(p.nationality)),
                         ],
-                        badge: InkWell(
-                          onTap: () => onFavoritePlayer(
-                            Favorite(
-                              type: FavoriteType.player,
-                              targetId: p.id,
-                              name: p.name,
-                            ),
+                        badge: FavoriteStar(
+                          Favorite(
+                            type: FavoriteType.player,
+                            targetId: p.id,
+                            name: p.name,
                           ),
-                          child: Padding(
-                            padding: EdgeInsets.all(2),
-                            child: Icon(
-                              Icons.star_border_rounded,
-                              size: 20,
-                              color: AppColors.muted,
-                              semanticLabel: tr('선수 즐겨찾기', 'Favorite player'),
-                            ),
-                          ),
+                          small: true,
                         ),
                         onTap: () => PlayerDetailScreen.open(context, p.id),
                       ),

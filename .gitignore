@@ -52,3 +52,19 @@ app.*.map.json
 # Node.js
 node_modules/
 npm-debug.log*
+
+# 인증서, 앱 서명 키 (Aiven 의 ca.pem, 안드로이드·iOS 배포용)
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+key.properties
+google-services.json
+GoogleService-Info.plist
+
+# 내 컴퓨터에만 있는 설정과 받아 둔 자료
+.claude/settings.local.json
+android/local.properties
+server/.cache/

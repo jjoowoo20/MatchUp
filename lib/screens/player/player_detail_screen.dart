@@ -7,14 +7,13 @@ import '../../core/labels.dart';
 import '../../core/theme.dart';
 import '../../models/favorite.dart';
 import '../../models/player_detail.dart';
-import '../../services/favorites_service.dart';
 import '../../services/football_service.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/favorite_star.dart';
 import '../../widgets/game_ui.dart';
 import '../../widgets/match_tile.dart';
 import '../../widgets/section.dart';
 import '../../widgets/team_crest.dart';
-import '../auth/require_login.dart';
 import '../team/team_detail_screen.dart';
 import '../../core/i18n.dart';
 import '../../core/league.dart';
@@ -39,7 +38,6 @@ class PlayerDetailScreen extends StatefulWidget {
 
 class _PlayerDetailScreenState extends State<PlayerDetailScreen> {
   final _football = FootballService();
-  final _favorites = FavoritesService();
   late Future<PlayerDetail> _future = _load();
 
   /// 바로 되는 정보로 화면을 먼저 열고, 늦는 정보(소개, 등번호 등)는 뒤에서 받아 채운다
@@ -56,32 +54,6 @@ class _PlayerDetailScreenState extends State<PlayerDetailScreen> {
       if (mounted) setState(() => _future = SynchronousFuture(full));
     } catch (_) {
       // 먼저 받은 정보는 이미 보이고 있다
-    }
-  }
-
-  Future<void> _addFavorite(PlayerDetail p) async {
-    if (!await ensureLoggedIn(context) || !mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      await _favorites.add(
-        Favorite(type: FavoriteType.player, targetId: p.id, name: p.name),
-      );
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            tr(
-              '${p.displayName}을(를) 즐겨찾기에 추가했어요',
-              'Added ${p.name} to favorites',
-            ),
-          ),
-        ),
-      );
-    } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(tr('즐겨찾기 실패: $e', 'Failed to add favorite: $e')),
-        ),
-      );
     }
   }
 
@@ -113,10 +85,12 @@ class _PlayerDetailScreenState extends State<PlayerDetailScreen> {
 
             actions: [
               if (p != null)
-                IconButton(
-                  tooltip: tr('선수 즐겨찾기', 'Favorite player'),
-                  icon: const Icon(Icons.star_border_rounded),
-                  onPressed: () => _addFavorite(p),
+                FavoriteStar(
+                  Favorite(
+                    type: FavoriteType.player,
+                    targetId: p.id,
+                    name: p.name,
+                  ),
                 ),
             ],
           ),
