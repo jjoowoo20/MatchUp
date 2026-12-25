@@ -1,6 +1,7 @@
 // 미리 모아 둔 선수 정보 (server/data/players.json, scripts/build-players.js 가 만든다)
 // { "이름|생년월일": { q: 위키데이터 번호, kit: 현 소속팀 유니폼을 입은 공식 사진(주소 또는 "uefa:번호"), photo: 배경 없는 사진, img: 위키미디어 사진 } }
 import fs from 'node:fs';
+import { config } from './config.js';
 
 const FILE = new URL('../data/players.json', import.meta.url);
 
@@ -27,7 +28,7 @@ const moments = read(new URL('../data/player-moments.json', import.meta.url));
 export const clubHistory = (teamId) => heroPhoto(history[teamId]);
 export function playerMoment(known) {
   // 세리에 A 는 공식 사이트에 선수마다 배경 없는 세리머니 사진이 있다 (주소는 유니폼 사진과 끝만 다르다)
-  if (known?.kit?.includes('media-sdp.legaseriea.it') && known.kit.endsWith('_left.webp')) {
+  if (!config.freePhotosOnly && known?.kit?.includes('media-sdp.legaseriea.it') && known.kit.endsWith('_left.webp')) {
     return { photo: known.kit.replace('_left.webp', '_celeb.webp'), title: 'Goal celebration', titleKo: '세리머니', credit: 'Lega Serie A', focus: 0.5, cutout: true };
   }
   return heroPhoto(moments[known?.q]);
@@ -61,6 +62,7 @@ const cutouts = new Set((() => { try { return fs.readdirSync(CUTOUTS); } catch {
 const OFFICIAL = new URL('../.cache/official/', import.meta.url);
 /** 현 소속팀 유니폼 사진: { url } 또는 { file }, 없으면 null */
 export function kitPhoto(known) {
+  if (config.freePhotosOnly && !known?.kit?.startsWith('cutout:')) return null;
   if (known?.kit?.startsWith('https:')) return { url: known.kit };
   const [kind, id] = known?.kit?.split(':') ?? [];
   if (kind === 'cutout') return { file: new URL(`${id}.webp`, CUTOUTS) };

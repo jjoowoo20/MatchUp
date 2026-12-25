@@ -7,12 +7,16 @@ import { clubInfo, cutoutFile, kitPhoto, knownPlayer, photoKey } from '../player
 import { readImage, writeImage } from '../imageCache.js';
 import { getCachedPhoto, setCachedPhoto } from '../photoCache.js';
 import { config } from '../config.js';
+import { teamKitImage } from '../kitDrawing.js';
 
 export const mediaRouter = Router();
 
 // 오픈 프록시가 되지 않도록 허용한 이미지 서버만
 const ALLOWED_HOSTS = [/^crests\.football-data\.org$/, /(^|\.)thesportsdb\.com$/, /^resources\.premierleague\.com$/, /^assets\.laliga\.com$/, /^assets\.bundesliga\.com$/, /^media-sdp\.legaseriea\.it$/, /^(commons|upload|thumb)\.wikimedia\.org$/, /^flagcdn\.com$/, /^www\.kleague\.com$/, /^d2tfp74nsbbrkr\.cloudfront\.net$/];
-const isAllowed = (u) => u.protocol === 'https:' && ALLOWED_HOSTS.some((re) => re.test(u.hostname));
+// 공개 서버에서는 선수 공식 사진이 있는 곳을 뺀다 (엠블럼, 국기, 위키미디어만)
+const PHOTO_HOSTS = /premierleague|laliga|bundesliga|legaseriea|cloudfront/;
+const isAllowed = (u) => u.protocol === 'https:' && ALLOWED_HOSTS.some((re) => re.test(u.hostname))
+  && !(config.freePhotosOnly && (PHOTO_HOSTS.test(u.hostname) || /\/player\//.test(u.pathname)));
 
 // 메모리 이미지 캐시 (최근 것 위주로 최대 MAX 개)
 const MAX = 400;
@@ -124,6 +128,10 @@ async function findPhoto(player) {
 }
 
 async function lookupPhoto(name, dateOfBirth) {
+  if (config.freePhotosOnly) {
+    const file = kitPhoto(knownPlayer(name, dateOfBirth))?.file ?? cutoutFile(knownPlayer(name, dateOfBirth)?.q);
+    return file ? { file, final: true } : { image: await teamKitImage(name, dateOfBirth), final: true };
+  }
   const key = photoKey(name, dateOfBirth);
   const cachedUrl = getCachedPhoto(key);
   const known = knownPlayer(name, dateOfBirth);
@@ -172,7 +180,8 @@ mediaRouter.get('/photos/player', async (req, res, next) => {
   if (!name || name.length > 80) return res.status(400).json({ error: 'name 필요' });
   if (config.playerProfileSource !== 'thesportsdb') return res.status(404).json({ error: '사진 없음' });
   try {
-    const { url, file, final } = await waitAtMost(lookupPhoto(name, dob), PHOTO_WAIT_MS);
+    const { url, file, image, final } = await waitAtMost(lookupPhoto(name, dob), PHOTO_WAIT_MS);
+    if (image) return sendImage(res, image, 86_400);
     const width = Number(req.query.w);
     if (file) return sendImage(res, await thumbnail(await fileKey(file), width, () => fileImage(file)));
     if (!url) {

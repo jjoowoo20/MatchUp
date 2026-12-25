@@ -163,6 +163,8 @@ footballRouter.get('/players/:id', async (req, res, next) => {
     // football-data 무료 플랜은 선수 기록을 전부 0 으로 주기도 한다 → 출전 0 이면 득점 랭킹의 기록을 쓴다
     const stats = player.stats?.appearances ? player.stats : competitions.find((c) => c.league === league) ?? competitions.find((c) => c.league !== 'CL') ?? competitions[0] ?? player.stats ?? null;
 
+    if (config.freePhotosOnly && found?.photo) found.photo = null;
+
     const profile = found || story || player.height ? {
       ...found,
       height: (player.height && `${player.height} cm`) ?? story?.height ?? found?.height ?? null,

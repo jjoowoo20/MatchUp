@@ -12,6 +12,8 @@
     "players:photos": "node scripts/official-photos.js",
     "kleague:build": "node scripts/build-kleague.js",
     "lineups:build": "node scripts/build-lineups.js",
+    "rosters:save": "node scripts/save-rosters.js",
+    "kits:build": "node scripts/build-kit-colors.js",
     "web:copy": "node scripts/copy-web.js"
   },
   "dependencies": {

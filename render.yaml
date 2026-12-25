@@ -12,6 +12,7 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "24"
+      # 공식 사진을 내려야 하면 PHOTOS 를 free 로 추가한다 (무료 사진과 팀 색 유니폼 그림만 나온다)
       - key: FOOTBALL_API_KEY
         sync: false
       - key: JWT_SECRET

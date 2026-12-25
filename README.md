@@ -147,7 +147,7 @@ flutter run
 <details>
 <summary>데이터 관리 방법</summary>
 
-- **이적 시장이 끝나면**: `server` 에서 `npm run players:build` (선수 사진과 경력 갱신). 이어서 `npm run players:photos` 로 이번 시즌 유니폼 사진을 찾고, `server/scripts/cut-photos.py` 로 배경을 지운다 (공식 사진은 저작권 때문에 저장소에 없고 `.cache` 에만 저장된다)
+- **이적 시장이 끝나면**: `server` 에서 `npm run players:build` (선수 사진과 경력 갱신).  새 명단은 `npm run rosters:save` 로 저장소에 남긴다 (온라인 서버가 켜지자마자 쓴다). 이어서 `npm run players:photos` 로 이번 시즌 유니폼 사진을 찾고, `server/scripts/cut-photos.py` 로 배경을 지운다 (공식 사진은 저작권 때문에 저장소에 없고 `.cache` 에만 저장된다)
 - **리그 추가**: `server/src/config.js` 의 `ALL_LEAGUES` 와 `lib/core/league.dart` 에 같은 코드를 추가
 - **포메이션·라인업**: 최근 5경기의 실제 선발로 만든다. 자료가 3일 이상 지나면 서버를 켤 때 새로 받고, `npm run lineups:build` 로 직접 받을 수도 있다
 - **감독·경기장이 바뀌면**: `server/data/clubs.json` 에서 이름(영어, 한국어)과 감독 사진 주소를 수정

@@ -41,8 +41,10 @@ export function compressStatic(dir) {
       const key = `${encoding}:${file}`;
       let hit = files.get(key);
       if (hit?.mtimeMs !== mtimeMs) {
-        const body = fs.readFile(file).then((b) => (encoding === 'br'
-          ? brotli(b, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9 } }) : gzip(b)));
+        // 미리 압축해 둔 파일이 있으면(scripts/copy-web.js) 그대로 쓴다. 온라인 서버는 느려서 직접 압축하면 오래 걸린다
+        const ready = encoding === 'br' ? fs.readFile(`${file}.br`) : Promise.reject(new Error());
+        const body = ready.catch(() => fs.readFile(file).then((b) => (encoding === 'br'
+          ? brotli(b, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9 } }) : gzip(b))));
         hit = { mtimeMs, body };
         files.set(key, hit);
         body.catch(() => files.delete(key));

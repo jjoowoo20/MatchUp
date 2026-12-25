@@ -11,6 +11,8 @@ export const config = {
   apiKey: process.env.FOOTBALL_API_KEY ?? '',
   cacheTtlSeconds: Number(process.env.CACHE_TTL_SECONDS ?? 60),
   // 선수 사진/키/몸무게/소개 보강용 (football-data.org 에는 없는 정보)
+  // PHOTOS=free 면 구단·리그 공식 사진 대신 무료 라이선스 사진과 팀 색 유니폼 그림만 쓴다 (기본은 꺼짐)
+  freePhotosOnly: process.env.PHOTOS === 'free',
   playerProfileSource: process.env.PLAYER_PROFILE_SOURCE ?? 'thesportsdb', // thesportsdb | none
   theSportsDbKey: process.env.THESPORTSDB_API_KEY || '123', // 123 = 공개 무료 키
   // 로그인 토큰(JWT) 서명 키. 노출되면 누구나 토큰을 위조할 수 있으니 절대 커밋 금지.

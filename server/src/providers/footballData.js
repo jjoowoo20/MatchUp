@@ -1,5 +1,6 @@
 // football-data.org v4 어댑터 (무료 티어에 프리미어리그, 챔피언스리그, 라리가 포함)
 // 문서: https://www.football-data.org/documentation/api
+import fs from 'node:fs';
 import { cached } from '../cache.js';
 import { BASE_LEAGUES as LEAGUES, config } from '../config.js';
 import { createDiskCache } from '../diskCache.js';
@@ -122,9 +123,19 @@ const toPlayer = (p) => ({
 // (잘 안 바뀌므로 디스크에 저장해서, 서버를 다시 켤 때 호출 한도를 쓰지 않는다)
 const squadDisk = createDiskCache('rosters');
 const DAY = 24 * 3600;
-const teamRows = (league) => cached(`fd:teams:${league}`, DAY / 2, async () => {
+// 온라인 서버는 쉬었다 켜질 때마다 디스크가 비워진다. 명단을 다 받는 데 1분 넘게 걸리므로(분당 10회 한도),
+// 저장소에 넣어 둔 명단(data/rosters.json, npm run rosters:save)을 먼저 쓰고 5분 뒤부터 새로 받는다
+const savedRows = (() => {
+  try { return JSON.parse(fs.readFileSync(new URL('../../data/rosters.json', import.meta.url), 'utf8')); } catch { return {}; }
+})();
+const usedSaved = new Set();
+const teamRows = (league) => cached(`fd:teams:${league}`, (rows) => (rows === savedRows[league] ? 300 : DAY / 2), async () => {
   const old = squadDisk.get(`v2:${league}`, DAY * 1000);
   if (old) return old;
+  if (savedRows[league] && !usedSaved.has(league) && !squadDisk.get(`v2:${league}`, Infinity)) {
+    usedSaved.add(league);
+    return savedRows[league];
+  }
   const { teams } = await request(`/competitions/${league}/teams`);
   const rows = teams.map((t) => ({
     team: toTeam(t),
