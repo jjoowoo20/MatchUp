@@ -45,7 +45,7 @@
 | DB · 로그인 | MySQL(개발), PostgreSQL(온라인), JWT, bcrypt |
 | 배포 | Render(서버와 웹 앱), Aiven(PostgreSQL). `main` 에 푸시하면 자동으로 배포 |
 | 데이터 | football-data.org, K리그·각 리그·UEFA 공식 페이지, TheSportsDB, Wikidata, Wikipedia |
-| 테스트 | flutter_test (23개) |
+| 테스트 | flutter_test (23개), node:test (3개) |
 
 ## 트러블슈팅
 
@@ -195,7 +195,8 @@ flutter run
 **3. 테스트**
 
 ```bash
-flutter test
+flutter test               # 앱
+npm test --prefix server   # 서버
 ```
 
 실제 폰에서는 PC 주소를 넣는다: `flutter run --dart-define=API_BASE_URL=http://192.168.x.x:3000/api`

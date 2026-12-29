@@ -5,6 +5,7 @@ import { cached } from '../cache.js';
 import { BASE_LEAGUES as LEAGUES, config } from '../config.js';
 import { createDiskCache } from '../diskCache.js';
 import { positionOf } from '../playerIndex.js';
+import { standingsFromMatches } from '../standings.js';
 import { createWindowLimiter, lateTracker, within } from '../rateLimit.js';
 
 const BASE_URL = 'https://api.football-data.org/v4';
@@ -58,7 +59,9 @@ const toMatch = (m) => ({
 // ---- provider 함수 ----
 export async function getStandings(league) {
   const data = await request(`/competitions/${league}/standings`);
-  const total = data.standings.find((s) => s.type === 'TOTAL') ?? data.standings[0];
+  const total = data.standings?.find((s) => s.type === 'TOTAL') ?? data.standings?.[0];
+  // 순위표만 비어서 올 때가 있다 → 받아 둔 경기 결과로 만든다
+  if (!total?.table?.length) return standingsFromMatches(await seasonMatches(league));
   return total.table.map((row) => ({
     position: row.position,
     team: toTeam(row.team),

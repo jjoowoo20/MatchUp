@@ -8,6 +8,7 @@
     "start": "node src/index.js",
     "start:online": "node scripts/init-db.js || echo DB 없이 시작; node src/index.js",
     "dev": "node --watch src/index.js",
+    "test": "node --test",
     "db:init": "node scripts/init-db.js",
     "players:build": "node scripts/build-players.js",
     "players:photos": "node scripts/official-photos.js",
