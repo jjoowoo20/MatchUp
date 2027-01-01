@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { cached } from '../cache.js';
 import { createDiskCache } from '../diskCache.js';
 import { CLUBS, clubByShort, codeOf, crestOf, teamIdOf } from '../kleagueClubs.js';
+import { K_LEAGUE, standingsFromMatches } from '../standings.js';
 
 const SITE = 'https://www.kleague.com';
 const HEADERS = { 'User-Agent': 'FootballInfoApp/1.0 (student project)', 'Accept-Language': 'ko-KR,ko', 'Content-Type': 'application/json; charset=utf-8' };
@@ -77,7 +78,10 @@ const season = () => cached('kl:season', 60, async () => {
 }, { staleSeconds: 3600 });
 
 export async function getStandings() {
-  const { teamRank = [] } = await post('/record/teamRank.do', { leagueId: '1', year: String(await seasonYear()), stadium: 'all', recordType: 'rank' });
+  const asked = await seasonYear();
+  const { teamRank = [], year } = await post('/record/teamRank.do', { leagueId: '1', year: String(asked), stadium: 'all', recordType: 'rank' });
+  // 해가 바뀌면 공식 사이트가 지난 시즌을 달라고 해도 새해의 빈 순위표를 준다 → 경기 결과로 만든다
+  if (!teamRank.length || (year && Number(year) !== asked)) return standingsFromMatches(await season(), K_LEAGUE);
   return teamRank.map((t) => ({
     position: t.rank,
     team: toTeam(t.teamId),
@@ -101,9 +105,11 @@ export async function getMatches(league, { from, to }) {
 
 /** 득점 30위와 도움 30위를 합친 목록 (앱이 골·도움 순으로 다시 정렬한다) */
 export async function getScorers(league, { limit }) {
-  const year = String(await seasonYear());
-  const lists = await Promise.all(['GOAL', 'ASSIST'].map((recordType) => post('/record/rankSort.do', { year, leagueId: '1', recordType })));
-  const rows = new Map(lists.flatMap((l) => l.list ?? []).map((x) => [Number(x.playerId), x]));
+  const ranking = async (year) => (await Promise.all(['GOAL', 'ASSIST'].map((recordType) => post('/record/rankSort.do', { year: String(year), leagueId: '1', recordType })))).flatMap((l) => l.list ?? []);
+  const year = await seasonYear();
+  let list = await ranking(year);
+  if (!list.length) list = await ranking(year - 1); // 새 시즌 첫 경기 전에는 지난 시즌
+  const rows = new Map(list.map((x) => [Number(x.playerId), x]));
   return [...rows].map(([id, x]) => {
     const p = byId.get(id);
     return {

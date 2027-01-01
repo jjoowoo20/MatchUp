@@ -1,8 +1,23 @@
+/** 승점이 같을 때 차례로 비교하는 것 */
+const UEFA_ORDER = ['points', 'goalDifference', 'goalsFor', 'awayGoals', 'won', 'awayWins'];
+/** K리그1: 골득실보다 다득점이 먼저이고, 33라운드 뒤에는 상위 6팀과 하위 6팀으로 나뉘어 서로 순위가 안 바뀐다 */
+export const K_LEAGUE = { order: ['points', 'goalsFor', 'goalDifference', 'won'], splitAfter: 33, splitSize: 6 };
+
 /**
- * 경기 결과로 순위표를 만든다. 자료를 주는 곳이 순위표만 비워서 보낼 때가 있어서 쓴다 (2026년 12월 챔피언스리그)
- * 순서: 승점 → 골득실 → 다득점 → 원정 골 → 승리 수 → 원정 승리 수 (챔피언스리그 리그 단계 기준)
+ * 경기 결과로 순위표를 만든다. 자료를 주는 곳이 순위표만 비워서 보낼 때가 있어서 쓴다
+ * (2026년 12월 챔피언스리그, 해가 바뀐 뒤의 K리그)
  */
-export function standingsFromMatches(matches) {
+export function standingsFromMatches(matches, { order = UEFA_ORDER, splitAfter, splitSize } = {}) {
+  let rows = table(matches, order);
+  if (splitAfter && matches.some((m) => m.status === 'FINISHED' && m.matchday > splitAfter)) {
+    const before = table(matches.filter((m) => m.matchday <= splitAfter), order);
+    const top = new Set(before.slice(0, splitSize).map((r) => r.team.id));
+    rows = [...rows.filter((r) => top.has(r.team.id)), ...rows.filter((r) => !top.has(r.team.id))];
+  }
+  return rows.map(({ awayGoals, awayWins, ...row }, i) => ({ position: i + 1, ...row }));
+}
+
+function table(matches, order) {
   const rows = new Map();
   const rowOf = (team) => {
     if (!rows.has(team.id)) {
@@ -32,8 +47,6 @@ export function standingsFromMatches(matches) {
     add(home, m.score.home, m.score.away, false);
     add(away, m.score.away, m.score.home, true);
   }
-  const order = ['points', 'goalDifference', 'goalsFor', 'awayGoals', 'won', 'awayWins'];
   return [...rows.values()]
-    .sort((a, b) => order.reduce((r, k) => r || b[k] - a[k], 0) || a.team.name.localeCompare(b.team.name))
-    .map(({ awayGoals, awayWins, ...row }, i) => ({ position: i + 1, ...row }));
+    .sort((a, b) => order.reduce((r, k) => r || b[k] - a[k], 0) || a.team.name.localeCompare(b.team.name));
 }
